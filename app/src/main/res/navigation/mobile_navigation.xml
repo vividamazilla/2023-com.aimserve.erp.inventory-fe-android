@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<navigation xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/mobile_navigation"
+    app:startDestination="@+id/nav_home">
+
+    <fragment
+        android:id="@+id/nav_home"
+        android:name="com.aimserve.erp.inventory.ui.HomeFragment"
+        android:label="儀表板"
+        tools:layout="@layout/fragment_home" />
+
+    <fragment
+        android:id="@+id/nav_receipt"
+        android:name="com.aimserve.erp.inventory.ui.ReceiptFragment"
+        android:label="入庫"
+        tools:layout="@layout/fragment_receipt" />
+
+    <fragment
+        android:id="@+id/nav_shipment"
+        android:name="com.aimserve.erp.inventory.ui.ShipmentFragment"
+        android:label="出庫"
+        tools:layout="@layout/fragment_shipment" />
+
+    <fragment
+        android:id="@+id/nav_movement"
+        android:name="com.aimserve.erp.inventory.ui.MovementFragment"
+        android:label="移倉"
+        tools:layout="@layout/fragment_movement" />
+
+    <fragment
+        android:id="@+id/nav_stocktake"
+        android:name="com.aimserve.erp.inventory.ui.StocktakeFragment"
+        android:label="盤點"
+        tools:layout="@layout/fragment_stocktake" />
+
+</navigation>
