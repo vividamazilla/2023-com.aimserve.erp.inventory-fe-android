@@ -6,16 +6,25 @@ public class StockTakeLine {
     private Integer lineno;
     private Integer scanqty;
     private Integer productid;
+    private String productValue = "productValue";
 
     public StockTakeLine() {
     }
 
-    public StockTakeLine(Integer stocktakelineid, Integer locatorid, Integer lineno, Integer scanqty, Integer productid) {
+    public StockTakeLine(Integer locatorid, Integer productid, String productValue, Integer scanqty) {
+        this.locatorid = locatorid;
+        this.productid = productid;
+        this.productValue = productValue;
+        this.scanqty = scanqty;
+    }
+
+    public StockTakeLine(Integer stocktakelineid, Integer locatorid, Integer lineno, Integer scanqty, Integer productid, String productValue) {
         this.stocktakelineid = stocktakelineid;
         this.locatorid = locatorid;
         this.lineno = lineno;
         this.scanqty = scanqty;
         this.productid = productid;
+        this.productValue = productValue;
     }
 
     public Integer getStocktakelineid() {
@@ -56,5 +65,13 @@ public class StockTakeLine {
 
     public void setProductid(Integer productid) {
         this.productid = productid;
+    }
+
+    public String getProductValue() {
+        return productValue;
+    }
+
+    public void setProductValue(String productValue) {
+        this.productValue = productValue;
     }
 }

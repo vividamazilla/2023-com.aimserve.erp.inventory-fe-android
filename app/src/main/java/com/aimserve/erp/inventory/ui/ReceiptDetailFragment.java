@@ -1,8 +1,10 @@
 package com.aimserve.erp.inventory.ui;
 
 import android.content.DialogInterface;
+import android.content.SharedPreferences;
 import android.os.Bundle;
-import android.util.Log;
+import android.text.Editable;
+import android.text.TextWatcher;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -22,15 +24,23 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.aimserve.erp.inventory.MainActivity;
 import com.aimserve.erp.inventory.R;
 import com.aimserve.erp.inventory.adapter.ReceiptDetailRecyclerAdapter;
+import com.aimserve.erp.inventory.constants.AppConstants;
 import com.aimserve.erp.inventory.databinding.FragmentReceiptDetailBinding;
 import com.aimserve.erp.inventory.lib.APIManagerImpl;
 import com.aimserve.erp.inventory.lib.APIManagerInterface;
+import com.aimserve.erp.inventory.model.LocatorLine;
 import com.aimserve.erp.inventory.model.Receipt;
 import com.aimserve.erp.inventory.model.ReceiptLine;
+import com.aimserve.erp.inventory.model.StockTake;
 import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.ObjectMapper;
 
+import java.io.IOException;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 
 public class ReceiptDetailFragment extends Fragment {
 
@@ -40,11 +50,14 @@ public class ReceiptDetailFragment extends Fragment {
     private Receipt mReceipt;
     private List<ReceiptLine> mReceiptLines;
     private List<String> mReceiptLinesScanned;
+    private HashMap<String, LocatorLine> mLocators;
     private EditText receiptDetailReceiptId, receiptDetailVendor, receiptDetailDate;
     private TextView receiptDetailCompleted;
     private Button buttonScan;
-    private Integer scannedCnt = 0;
-    private String scannedTxt, qtyTxt, locatorTxt;
+    private AlertDialog alertDialog;
+    private Integer scannedCnt = 0, locatorId = 0;
+    private String scannedTxt, qtyTxt;
+    private boolean supressEdit = false;
 
     public ReceiptDetailFragment(Integer receiptId) {
         super();
@@ -57,7 +70,7 @@ public class ReceiptDetailFragment extends Fragment {
         ((MainActivity)getActivity()).toggleFragment(this);
         binding = FragmentReceiptDetailBinding.inflate(inflater, container, false);
         View root = binding.getRoot();
-        receiptDetailReceiptId = binding.alertDialogDocId;
+        receiptDetailReceiptId = binding.receiptDetailDocId;
         receiptDetailVendor = binding.receiptDetailVendor;
         receiptDetailDate = binding.receiptDetailDate;
         receiptDetailCompleted = binding.receiptDetailCompleted;
@@ -75,16 +88,18 @@ public class ReceiptDetailFragment extends Fragment {
                     public void onClick(DialogInterface dialog, int whichButton) {
                         scannedTxt = et.getText().toString();
                         for (ReceiptLine line: mReceiptLines) {
-                            if (line.getPolineid().toString().equalsIgnoreCase(scannedTxt)) {
-                                if (!mReceiptLinesScanned.contains(scannedTxt)) {
+                            if (line.getProductvalue().equalsIgnoreCase(scannedTxt)) {
+                                if (!mReceiptLinesScanned.contains(scannedTxt.toLowerCase(Locale.ROOT))) {
                                     scannedCnt++;
                                     receiptDetailCompleted.setText("完成: " + scannedCnt + "/" + mReceiptLines.size());
                                     mReceiptLinesScanned.add(scannedTxt);
                                     mAdapter.notifyDataSetChanged();
                                 }
                                 toggleEdit(line);
+                                return;
                             }
                         }
+                        ((MainActivity)getActivity()).toggleDialog("找不到產品", false);
                     }
                 });
                 ad.setNegativeButton("取消", (dialog, whichButton) -> dialog.cancel());
@@ -101,7 +116,7 @@ public class ReceiptDetailFragment extends Fragment {
         recyclerView.scrollToPosition(scrollPosition);
         initDataset();
         getDateset(mReceiptId);
-        mAdapter = new ReceiptDetailRecyclerAdapter(this, mReceiptLines, mReceiptLinesScanned);
+        mAdapter = new ReceiptDetailRecyclerAdapter(this, mReceiptLines, mReceiptLinesScanned, mLocators);
         recyclerView.setAdapter(mAdapter);
 
         return root;
@@ -110,6 +125,19 @@ public class ReceiptDetailFragment extends Fragment {
     private void initDataset() {
         mReceiptLines = new ArrayList<>();
         mReceiptLinesScanned = new ArrayList<>();
+        mLocators = new HashMap<>();
+        SharedPreferences sharedPreferences = getActivity().getSharedPreferences(AppConstants.APP_SHAREDPREF, getActivity().MODE_PRIVATE);
+        String j = sharedPreferences.getString(AppConstants.APP_SHAREDPREF_LOCATORS_JSON, "[]");
+        try {
+            List<LocatorLine> _locators = new ObjectMapper().readValue(j, new TypeReference<List<LocatorLine>>(){});
+            for (LocatorLine locator: _locators) {
+                mLocators.put(locator.getLocatorvalue(), locator);
+                mLocators.put(locator.getLocatorid().toString(), locator);
+            }
+        } catch (IOException e) {
+            ((MainActivity)getActivity()).toggleDialog(e.getLocalizedMessage(), false);
+            e.printStackTrace();
+        }
     }
 
     private void getDateset(Integer receiptid) {
@@ -122,7 +150,7 @@ public class ReceiptDetailFragment extends Fragment {
             @Override
             public void onSuccess(Receipt receipt, List<ReceiptLine> receiptlines) {
                 ((MainActivity)getActivity()).toggleProgress(View.GONE);
-                receiptDetailReceiptId.setText(receipt.getReceiptid().toString());
+                receiptDetailReceiptId.setText(receipt.getDocumentno());
                 receiptDetailVendor.setText(receipt.getVendorname());
                 receiptDetailDate.setText(receipt.getReceiptdate());
                 receiptDetailCompleted.setText("完成: " + scannedCnt + "/" + mReceiptLines.size());
@@ -159,7 +187,6 @@ public class ReceiptDetailFragment extends Fragment {
     }
 
     public void submitDateset() {
-        Log.d("Tree", "submitDateset");
         APIManagerImpl api = ((MainActivity)getActivity()).getAPIManager();
         try {
             api.postReceipt(mReceipt, new APIManagerInterface.PostReceiptLsn() {
@@ -185,6 +212,7 @@ public class ReceiptDetailFragment extends Fragment {
     }
 
     public void toggleEdit(ReceiptLine line) {
+        locatorId = line.getLocatorid();
         AlertDialog.Builder ud = new AlertDialog.Builder(getActivity());
         ud.setTitle("修改產品");
         View inflated = getLayoutInflater().inflate(R.layout.layout_update_popup, null);
@@ -196,19 +224,53 @@ public class ReceiptDetailFragment extends Fragment {
         expectQty.setText(line.getExpectedqty().toString());
         final EditText qty = inflated.findViewById(R.id.updateDialogQty);
         qty.setText(line.getScanqty().toString());
-        final EditText locatorId = inflated.findViewById(R.id.updateDialogLocatortId);
-        locatorId.setText(line.getLocatorid().toString());
+        final EditText locatorValue = inflated.findViewById(R.id.updateDialogLocatortValue);
+        locatorValue.setText(mLocators.get(line.getLocatorid().toString()).getLocatorvalue());
+        locatorValue.addTextChangedListener(new TextWatcher() {
+            @Override
+            public void beforeTextChanged(CharSequence charSequence, int i, int i1, int i2) {}
+            @Override
+            public void onTextChanged(CharSequence charSequence, int i, int i1, int i2) {}
+            @Override
+            public void afterTextChanged(Editable editable) {
+                if (supressEdit) return;
+                locatorId = 0;
+                String locatorIdStr = editable.toString();
+                if (locatorIdStr.length() != 0) {
+                    try {
+                        Integer.parseInt(editable.toString());
+                    } catch (NumberFormatException e) {
+                        return;
+                    }
+                    if (mLocators.containsKey(locatorIdStr)) {
+                        locatorId =  Integer.parseInt(editable.toString());
+                        supressEdit = true;
+                        locatorValue.setText(mLocators.get(locatorIdStr).getLocatorvalue());
+                        supressEdit = false;
+                        alertDialog.getButton(AlertDialog.BUTTON_POSITIVE).requestFocus();
+                    }
+                } else {
+                    ((MainActivity)getActivity()).toggleDialog("位置輸入錯誤", false);
+                    locatorId = 0;
+                    locatorValue.setText(mLocators.get(line.getLocatorid().toString()).getLocatorvalue());
+                }
+            }
+        });
         ud.setPositiveButton("確認", new DialogInterface.OnClickListener() {
             public void onClick(DialogInterface dialog, int whichButton) {
+                if (locatorId != 0) {
+                    line.setLocatorid(locatorId);
+                } else {
+                    ((MainActivity)getActivity()).toggleDialog("找不到該位置數據", false);
+                    return;
+                }
                 qtyTxt = qty.getText().toString();
-                locatorTxt = locatorId.getText().toString();
                 line.setScanqty(Integer.parseInt(qtyTxt));
-                line.setLocatorid(Integer.parseInt(locatorTxt));
                 mAdapter.notifyDataSetChanged();
             }
         });
         ud.setNegativeButton("取消", (dialog1, whichButton1) -> dialog1.cancel());
-        ud.show();
+        alertDialog = ud.show();
     }
 
     @Override

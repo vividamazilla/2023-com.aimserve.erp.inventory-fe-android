@@ -80,7 +80,7 @@ public interface APIManagerInterface {
     void getMovementLines(Integer movementid, GetMovementLinesLsn lsn);
     interface GetMovementLinesLsn {
         void onStart();
-        void onSuccess(Movement movement, List<MovementLine> lines);
+        void onSuccess(Movement movement, List<MovementLine> outLines, List<MovementLine> InLines);
         void onFailure(int statusCode, String msg);
     }
 
@@ -89,7 +89,6 @@ public interface APIManagerInterface {
     interface PostMovementLsn {
         void onStart();
         void onSuccess();
-        void onSuccess(Movement movement);
         void onFailure(int statusCode, String msg);
     }
 

@@ -13,9 +13,11 @@ import androidx.fragment.app.FragmentTransaction;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.aimserve.erp.inventory.R;
+import com.aimserve.erp.inventory.model.LocatorLine;
 import com.aimserve.erp.inventory.model.Receipt;
 import com.aimserve.erp.inventory.ui.ReceiptDetailFragment;
 
+import java.util.HashMap;
 import java.util.List;
 
 public class ReceiptRecyclerAdapter extends RecyclerView.Adapter<ReceiptRecyclerAdapter.ViewHolder> {
@@ -81,7 +83,7 @@ public class ReceiptRecyclerAdapter extends RecyclerView.Adapter<ReceiptRecycler
 
     @Override
     public void onBindViewHolder(ViewHolder viewHolder, final int position) {
-        viewHolder.getTextViewDocId().setText(mReceipts.get(position).getReceiptid().toString());
+        viewHolder.getTextViewDocId().setText(mReceipts.get(position).getDocumentno());
         viewHolder.getTextViewProvider().setText("供應商: " + mReceipts.get(position).getVendorname());
         viewHolder.getTextViewQty().setText("件數: " + mReceipts.get(position).getLinecount().toString());
         viewHolder.getTextViewDate().setText("收貨日期: " + mReceipts.get(position).getReceiptdate());

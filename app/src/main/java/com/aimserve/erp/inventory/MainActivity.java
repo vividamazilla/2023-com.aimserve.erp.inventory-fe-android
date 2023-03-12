@@ -1,20 +1,32 @@
 package com.aimserve.erp.inventory;
 
 import android.content.DialogInterface;
+import android.content.Intent;
+import android.content.SharedPreferences;
 import android.os.Bundle;
 import android.view.Menu;
 import android.view.MenuItem;
+import android.view.View;
 import android.widget.FrameLayout;
+import android.widget.Toast;
 
 import com.aimserve.erp.inventory.constants.AppConstants;
 import com.aimserve.erp.inventory.databinding.ActivityMainBinding;
 import com.aimserve.erp.inventory.lib.APIManagerImpl;
-import com.aimserve.erp.inventory.model.Shipment;
+import com.aimserve.erp.inventory.lib.APIManagerInterface;
+import com.aimserve.erp.inventory.model.LocatorLine;
+import com.aimserve.erp.inventory.model.ProductLine;
 import com.aimserve.erp.inventory.ui.HomeFragment;
+import com.aimserve.erp.inventory.ui.MovementDetailFragment;
+import com.aimserve.erp.inventory.ui.MovementFragment;
 import com.aimserve.erp.inventory.ui.ReceiptDetailFragment;
 import com.aimserve.erp.inventory.ui.ReceiptFragment;
 import com.aimserve.erp.inventory.ui.ShipmentDetailFragment;
 import com.aimserve.erp.inventory.ui.ShipmentFragment;
+import com.aimserve.erp.inventory.ui.StockTakeDetailFragment;
+import com.aimserve.erp.inventory.ui.StockTakeFragment;
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.google.android.material.navigation.NavigationView;
 
 import androidx.appcompat.app.AlertDialog;
@@ -25,6 +37,8 @@ import androidx.navigation.ui.AppBarConfiguration;
 import androidx.navigation.ui.NavigationUI;
 import androidx.drawerlayout.widget.DrawerLayout;
 import androidx.appcompat.app.AppCompatActivity;
+
+import java.util.List;
 
 public class MainActivity extends AppCompatActivity {
 
@@ -66,6 +80,7 @@ public class MainActivity extends AppCompatActivity {
 
         progressLayout = findViewById(R.id.progressLayoutMain);
         api = new APIManagerImpl(this, AppConstants.APP_SERVER_URL, AppConstants.APP_DEBUG);
+        onCreateGetLocators();
     }
 
     @Override
@@ -79,6 +94,12 @@ public class MainActivity extends AppCompatActivity {
     @Override
     public boolean onOptionsItemSelected(MenuItem item) {
         int id = item.getItemId();
+        if (id == R.id.action_create) {
+            if (currentFragment instanceof MovementFragment) {
+                ((MovementFragment) currentFragment).createDateset();
+            }
+            return true;
+        }
         if (id == R.id.action_complete) {
             if (currentFragment instanceof ReceiptDetailFragment) {
                 ((ReceiptDetailFragment)currentFragment).submitDateset();
@@ -86,12 +107,21 @@ public class MainActivity extends AppCompatActivity {
             if (currentFragment instanceof ShipmentDetailFragment) {
                 ((ShipmentDetailFragment)currentFragment).submitDateset();
             }
+            if (currentFragment instanceof MovementDetailFragment) {
+                ((MovementDetailFragment)currentFragment).submitDateset();
+            }
+            if (currentFragment instanceof StockTakeDetailFragment) {
+                ((StockTakeDetailFragment)currentFragment).submitDateset();
+            }
             return true;
         }
         if (id == R.id.action_settings) {
             return true;
         }
         if (id == R.id.action_logout) {
+            Intent intent = new Intent(this, LoginActivity.class);
+            startActivity(intent);
+            finish();
             return true;
         }
         return super.onOptionsItemSelected(item);
@@ -108,6 +138,62 @@ public class MainActivity extends AppCompatActivity {
         return api;
     }
 
+    public void onCreateGetLocators() {
+        api.getLocators(new APIManagerInterface.GetLocatorsLsn() {
+            @Override
+            public void onStart() {
+                progressLayout.setVisibility(View.VISIBLE);
+            }
+            @Override
+            public void onSuccess(List<LocatorLine> locators) {
+                progressLayout.setVisibility(View.VISIBLE);
+                SharedPreferences sharedPreferences = getSharedPreferences(AppConstants.APP_SHAREDPREF, MODE_PRIVATE);
+                SharedPreferences.Editor edit = sharedPreferences.edit();
+                try {
+                    edit.putString(AppConstants.APP_SHAREDPREF_LOCATORS_JSON, new ObjectMapper().writeValueAsString(locators));
+                    edit.commit();
+                } catch (JsonProcessingException e) {
+                    toggleDialog(e.getLocalizedMessage(), false);
+                    e.printStackTrace();
+                }
+                onCreateGetProducts();
+            }
+            @Override
+            public void onFailure(int statusCode, String msg) {
+                progressLayout.setVisibility(View.VISIBLE);
+                toggleDialog(msg, false);
+                onCreateGetProducts();
+            }
+        });
+    }
+
+    public void onCreateGetProducts() {
+        api.getProducts("", new APIManagerInterface.GetProductsLsn() {
+            @Override
+            public void onStart() {
+                progressLayout.setVisibility(View.VISIBLE);
+            }
+            @Override
+            public void onSuccess(List<ProductLine> products) {
+                progressLayout.setVisibility(View.VISIBLE);
+                SharedPreferences sharedPreferences = getSharedPreferences(AppConstants.APP_SHAREDPREF, MODE_PRIVATE);
+                SharedPreferences.Editor edit = sharedPreferences.edit();
+                try {
+                    edit.putString(AppConstants.APP_SHAREDPREF_PRODYCTS_JSON, new ObjectMapper().writeValueAsString(products));
+                    edit.commit();
+                } catch (JsonProcessingException e) {
+                    toggleDialog(e.getLocalizedMessage(), false);
+                    e.printStackTrace();
+                }
+            }
+            @Override
+            public void onFailure(int statusCode, String msg) {
+                progressLayout.setVisibility(View.VISIBLE);
+                toggleDialog(msg, false);
+            }
+        });
+    }
+
     public void toggleProgress(int visibility) {
         progressLayout.setVisibility(visibility);
     }
@@ -116,10 +202,25 @@ public class MainActivity extends AppCompatActivity {
         if (this.menu == null) return;
         currentFragment = fragment;
         if (fragment instanceof HomeFragment) menu.findItem(R.id.action_complete).setVisible(false);
+        if (fragment instanceof HomeFragment) menu.findItem(R.id.action_create).setVisible(false);
+
         if (fragment instanceof ReceiptFragment) menu.findItem(R.id.action_complete).setVisible(false);
         if (fragment instanceof ShipmentFragment) menu.findItem(R.id.action_complete).setVisible(false);
+        if (fragment instanceof MovementFragment) menu.findItem(R.id.action_complete).setVisible(false);
+        if (fragment instanceof StockTakeFragment) menu.findItem(R.id.action_complete).setVisible(false);
         if (fragment instanceof ReceiptDetailFragment) menu.findItem(R.id.action_complete).setVisible(true);
         if (fragment instanceof ShipmentDetailFragment) menu.findItem(R.id.action_complete).setVisible(true);
+        if (fragment instanceof MovementDetailFragment) menu.findItem(R.id.action_complete).setVisible(true);
+        if (fragment instanceof StockTakeDetailFragment) menu.findItem(R.id.action_complete).setVisible(true);
+
+        if (fragment instanceof ReceiptFragment) menu.findItem(R.id.action_create).setVisible(false);
+        if (fragment instanceof ShipmentFragment) menu.findItem(R.id.action_create).setVisible(false);
+        if (fragment instanceof MovementFragment) menu.findItem(R.id.action_create).setVisible(true);
+        if (fragment instanceof StockTakeFragment) menu.findItem(R.id.action_create).setVisible(false);
+        if (fragment instanceof ReceiptDetailFragment) menu.findItem(R.id.action_create).setVisible(false);
+        if (fragment instanceof ShipmentDetailFragment) menu.findItem(R.id.action_create).setVisible(false);
+        if (fragment instanceof MovementDetailFragment) menu.findItem(R.id.action_create).setVisible(false);
+        if (fragment instanceof StockTakeDetailFragment) menu.findItem(R.id.action_create).setVisible(false);
     }
 
     public void toggleDialog(String msg, boolean success) {
@@ -133,5 +234,9 @@ public class MainActivity extends AppCompatActivity {
                 })
                 .setIcon(success ? android.R.drawable.ic_dialog_info : android.R.drawable.ic_dialog_alert)
                 .show();
+    }
+
+    public void toggleToast(String msg) {
+        Toast.makeText(this, msg, Toast.LENGTH_SHORT).show();
     }
 }

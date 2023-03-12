@@ -1,5 +1,7 @@
 package com.aimserve.erp.inventory.model;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
+
 import java.util.List;
 
 public class Movement extends BaseModel {
@@ -8,18 +10,22 @@ public class Movement extends BaseModel {
     private String documentno;
     private String movementdate;
     private boolean iscomplete;
-    private List<MovementLine> lines;
+    @JsonProperty("OutLines")
+    private List<MovementLine> outLines;
+    @JsonProperty("InLines")
+    private List<MovementLine> inLines;
 
     public Movement() {
     }
 
-    public Movement(Integer status, String msg, Integer movementid, Integer linecount, String documentno, String movementdate, boolean iscomplete, List<MovementLine> lines) {
+    public Movement(Integer status, String msg, Integer movementid, Integer linecount, String documentno, String movementdate, boolean iscomplete, List<MovementLine> OutLines, List<MovementLine> InLines) {
         this.movementid = movementid;
         this.linecount = linecount;
         this.documentno = documentno;
         this.movementdate = movementdate;
         this.iscomplete = iscomplete;
-        this.lines = lines;
+        this.outLines = OutLines;
+        this.inLines = InLines;
         super.setStatus(status);
         super.setMsg(msg);
     }
@@ -64,11 +70,19 @@ public class Movement extends BaseModel {
         this.iscomplete = iscomplete;
     }
 
-    public List<MovementLine> getLines() {
-        return lines;
+    public List<MovementLine> getOutLines() {
+        return outLines;
     }
 
-    public void setLines(List<MovementLine> lines) {
-        this.lines = lines;
+    public void setOutLines(List<MovementLine> outLines) {
+        this.outLines = outLines;
+    }
+
+    public List<MovementLine> getInLines() {
+        return inLines;
+    }
+
+    public void setInLines(List<MovementLine> inLines) {
+        this.inLines = inLines;
     }
 }

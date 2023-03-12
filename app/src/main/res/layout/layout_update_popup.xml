@@ -76,6 +76,7 @@
             android:layout_weight="7"
             android:ems="10"
             android:inputType="number"
+            android:selectAllOnFocus="true"
             tools:ignore="SpeakableTextPresentCheck" />
     </LinearLayout>
 
@@ -93,11 +94,12 @@
             android:textSize="20sp" />
 
         <EditText
-            android:id="@+id/updateDialogLocatortId"
+            android:id="@+id/updateDialogLocatortValue"
             android:layout_width="wrap_content"
             android:layout_height="match_parent"
             android:layout_weight="7"
             android:ems="10"
-            android:inputType="text" />
+            android:inputType="text"
+            android:selectAllOnFocus="true" />
     </LinearLayout>
 </LinearLayout>

@@ -1,8 +1,6 @@
 package com.aimserve.erp.inventory.lib;
 
-import android.app.Activity;
 import android.content.Context;
-import android.util.Log;
 
 import com.aimserve.erp.inventory.model.BaseModel;
 import com.aimserve.erp.inventory.model.Locator;
@@ -10,7 +8,6 @@ import com.aimserve.erp.inventory.model.Movement;
 import com.aimserve.erp.inventory.model.Product;
 import com.aimserve.erp.inventory.model.Receipt;
 import com.aimserve.erp.inventory.model.Shipment;
-import com.aimserve.erp.inventory.model.ShipmentLine;
 import com.aimserve.erp.inventory.model.StockTake;
 import com.aimserve.erp.inventory.model.UserToken;
 import com.fasterxml.jackson.core.JsonProcessingException;
@@ -432,7 +429,7 @@ public class APIManagerImpl extends APIManagerBaseImpl implements APIManagerInte
                         lsn.onFailure(movement.getStatus(), movement.getMsg());
                         return;
                     }
-                    lsn.onSuccess(movement, movement.getLines());
+                    lsn.onSuccess(movement, movement.getOutLines(), movement.getInLines());
                 } catch (IOException e) {
                     lsn.onFailure(0, e.getLocalizedMessage());
                     e.printStackTrace();
@@ -468,7 +465,7 @@ public class APIManagerImpl extends APIManagerBaseImpl implements APIManagerInte
                         lsn.onFailure(movement.getStatus(), movement.getMsg());
                         return;
                     }
-                    lsn.onSuccess(movement);
+                    lsn.onSuccess();
                 } catch (IOException e) {
                     lsn.onFailure(0, e.getLocalizedMessage());
                     e.printStackTrace();

@@ -31,7 +31,7 @@
 
     <fragment
         android:id="@+id/nav_stocktake"
-        android:name="com.aimserve.erp.inventory.ui.StocktakeFragment"
+        android:name="com.aimserve.erp.inventory.ui.StockTakeFragment"
         android:label="盤點"
         tools:layout="@layout/fragment_stocktake" />
 

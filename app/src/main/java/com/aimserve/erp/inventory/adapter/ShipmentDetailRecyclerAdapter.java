@@ -11,20 +11,24 @@ import android.widget.TextView;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.aimserve.erp.inventory.R;
+import com.aimserve.erp.inventory.model.LocatorLine;
 import com.aimserve.erp.inventory.model.ShipmentLine;
 import com.aimserve.erp.inventory.ui.ShipmentDetailFragment;
 
+import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 
 public class ShipmentDetailRecyclerAdapter extends RecyclerView.Adapter<ShipmentDetailRecyclerAdapter.ViewHolder> {
     private static final String TAG = "ShipmentDetailRecyclerAdapter";
     private ShipmentDetailFragment mContext;
     private List<ShipmentLine> mShipmentLines;
     private List<String> mShipmentLinesScanned;
+    private HashMap<String, LocatorLine> mLocators;
 
     public class ViewHolder extends RecyclerView.ViewHolder {
         private final FrameLayout recyclerLineItemFrameLayout;
-        private final TextView recyclerLineItemPolineId, recyclerLineItemProductvalue, recyclerLineItemQty, recyclerLineItemLocator;
+        private final TextView recyclerLineItemProductName, recyclerLineItemProductvalue, recyclerLineItemQty, recyclerLineItemLocator;
         private final Button recyclerLineItemButton;
 
         public ViewHolder(View v) {
@@ -37,7 +41,7 @@ public class ShipmentDetailRecyclerAdapter extends RecyclerView.Adapter<Shipment
                 }
             });
             recyclerLineItemFrameLayout = v.findViewById(R.id.recyclerLineItemFrameLayout);
-            recyclerLineItemPolineId = v.findViewById(R.id.recyclerLineItemPolineId);
+            recyclerLineItemProductName = v.findViewById(R.id.recyclerLineItemProductName);
             recyclerLineItemProductvalue = v.findViewById(R.id.recyclerLineItemProductvalue);
             recyclerLineItemQty = v.findViewById(R.id.recyclerLineItemQty);
             recyclerLineItemLocator = v.findViewById(R.id.recyclerLineItemLocator);
@@ -51,8 +55,8 @@ public class ShipmentDetailRecyclerAdapter extends RecyclerView.Adapter<Shipment
             });
         }
 
-        public TextView getRecyclerLineItemPolineId() {
-            return recyclerLineItemPolineId;
+        public TextView getRecyclerLineItemProductName() {
+            return recyclerLineItemProductName;
         }
 
         public TextView getRecyclerLineItemProductvalue() {
@@ -72,10 +76,12 @@ public class ShipmentDetailRecyclerAdapter extends RecyclerView.Adapter<Shipment
         }
     }
 
-    public ShipmentDetailRecyclerAdapter(ShipmentDetailFragment context, List<ShipmentLine> shipmentLines, List<String> shipmentLinesScanned) {
+    public ShipmentDetailRecyclerAdapter(ShipmentDetailFragment context, List<ShipmentLine> shipmentLines, List<String> shipmentLinesScanned,
+                                         HashMap<String, LocatorLine> locators) {
         mContext = context;
         mShipmentLines = shipmentLines;
         mShipmentLinesScanned = shipmentLinesScanned;
+        mLocators = locators;
     }
 
     @Override
@@ -86,12 +92,11 @@ public class ShipmentDetailRecyclerAdapter extends RecyclerView.Adapter<Shipment
 
     @Override
     public void onBindViewHolder(ViewHolder viewHolder, final int position) {
-        viewHolder.getRecyclerLineItemPolineId().setText("SHIP Line: " + mShipmentLines.get(position).getShipmentlineid());
+        viewHolder.getRecyclerLineItemProductName().setText("名稱: " + mShipmentLines.get(position).getProductname());
         viewHolder.getRecyclerLineItemProductvalue().setText("產品: " + mShipmentLines.get(position).getProductvalue());
         viewHolder.getRecyclerLineItemQty().setText("數量: " + mShipmentLines.get(position).getScanqty() + "/" + mShipmentLines.get(position).getExpectedqty());
-        viewHolder.getRecyclerLineItemLocator().setText("位置: " + mShipmentLines.get(position).getLocatorid());
-        viewHolder.getRecyclerLineItemFrameLayout().setBackgroundColor(mShipmentLinesScanned.contains(mShipmentLines.get(position).getShipmentlineid().toString()) ? Color.parseColor("#dddddd") : Color.parseColor("#ffffff"));
-
+        viewHolder.getRecyclerLineItemLocator().setText("位置: " + mLocators.get(mShipmentLines.get(position).getLocatorid().toString()).getLocatorvalue());
+        viewHolder.getRecyclerLineItemFrameLayout().setBackgroundColor(mShipmentLinesScanned.contains(mShipmentLines.get(position).getProductvalue().toLowerCase(Locale.ROOT)) ? Color.parseColor("#dddddd") : Color.parseColor("#ffffff"));
     }
 
     @Override

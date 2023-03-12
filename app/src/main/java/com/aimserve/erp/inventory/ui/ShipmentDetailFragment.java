@@ -1,7 +1,10 @@
 package com.aimserve.erp.inventory.ui;
 
 import android.content.DialogInterface;
+import android.content.SharedPreferences;
 import android.os.Bundle;
+import android.text.Editable;
+import android.text.TextWatcher;
 import android.util.Log;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -22,19 +25,22 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.aimserve.erp.inventory.MainActivity;
 import com.aimserve.erp.inventory.R;
 import com.aimserve.erp.inventory.adapter.ShipmentDetailRecyclerAdapter;
-import com.aimserve.erp.inventory.adapter.ShipmentDetailRecyclerAdapter;
-import com.aimserve.erp.inventory.databinding.FragmentShipmentDetailBinding;
+import com.aimserve.erp.inventory.constants.AppConstants;
 import com.aimserve.erp.inventory.databinding.FragmentShipmentDetailBinding;
 import com.aimserve.erp.inventory.lib.APIManagerImpl;
 import com.aimserve.erp.inventory.lib.APIManagerInterface;
-import com.aimserve.erp.inventory.model.Shipment;
-import com.aimserve.erp.inventory.model.ShipmentLine;
+import com.aimserve.erp.inventory.model.LocatorLine;
 import com.aimserve.erp.inventory.model.Shipment;
 import com.aimserve.erp.inventory.model.ShipmentLine;
 import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.ObjectMapper;
 
+import java.io.IOException;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 
 public class ShipmentDetailFragment extends Fragment {
 
@@ -44,11 +50,14 @@ public class ShipmentDetailFragment extends Fragment {
     private Shipment mShipment;
     private List<ShipmentLine> mShipmentLines;
     private List<String> mShipmentLinesScanned;
+    private HashMap<String, LocatorLine> mLocators;
     private EditText shipmentDetailShipmentId, shipmentDetailVendor, shipmentDetailDate;
     private TextView shipmentDetailCompleted;
     private Button buttonScan;
-    private Integer scannedCnt = 0;
-    private String scannedTxt, qtyTxt, locatorTxt;
+    private AlertDialog alertDialog;
+    private Integer scannedCnt = 0, locatorId = 0;
+    private String scannedTxt, qtyTxt;
+    private boolean supressEdit = false;
 
     public ShipmentDetailFragment(Integer documentId) {
         super();
@@ -61,7 +70,7 @@ public class ShipmentDetailFragment extends Fragment {
         ((MainActivity)getActivity()).toggleFragment(this);
         binding = FragmentShipmentDetailBinding.inflate(inflater, container, false);
         View root = binding.getRoot();
-        shipmentDetailShipmentId = binding.alertDialogDocId;
+        shipmentDetailShipmentId = binding.shipmentDetailDocId;
         shipmentDetailVendor = binding.shipmentDetailVendor;
         shipmentDetailDate = binding.shipmentDetailDate;
         shipmentDetailCompleted = binding.shipmentDetailCompleted;
@@ -79,16 +88,18 @@ public class ShipmentDetailFragment extends Fragment {
                     public void onClick(DialogInterface dialog, int whichButton) {
                         scannedTxt = et.getText().toString();
                         for (ShipmentLine line: mShipmentLines) {
-                            if (line.getShipmentlineid().toString().equalsIgnoreCase(scannedTxt)) {
-                                if (!mShipmentLinesScanned.contains(scannedTxt)) {
+                            if (line.getProductvalue().equalsIgnoreCase(scannedTxt)) {
+                                if (!mShipmentLinesScanned.contains(scannedTxt.toLowerCase(Locale.ROOT))) {
                                     scannedCnt++;
                                     shipmentDetailCompleted.setText("完成: " + scannedCnt + "/" + mShipmentLines.size());
-                                    mShipmentLinesScanned.add(scannedTxt);
+                                    mShipmentLinesScanned.add(scannedTxt.toLowerCase(Locale.ROOT));
                                     mAdapter.notifyDataSetChanged();
                                 }
                                 toggleEdit(line);
+                                return;
                             }
                         }
+                        ((MainActivity)getActivity()).toggleDialog("找不到產品", false);
                     }
                 });
                 ad.setNegativeButton("取消", (dialog, whichButton) -> dialog.cancel());
@@ -105,7 +116,7 @@ public class ShipmentDetailFragment extends Fragment {
         recyclerView.scrollToPosition(scrollPosition);
         initDataset();
         getDateset(mShipmentId);
-        mAdapter = new ShipmentDetailRecyclerAdapter(this, mShipmentLines, mShipmentLinesScanned);
+        mAdapter = new ShipmentDetailRecyclerAdapter(this, mShipmentLines, mShipmentLinesScanned, mLocators);
         recyclerView.setAdapter(mAdapter);
 
         return root;
@@ -114,6 +125,19 @@ public class ShipmentDetailFragment extends Fragment {
     private void initDataset() {
         mShipmentLines = new ArrayList<>();
         mShipmentLinesScanned = new ArrayList<>();
+        mLocators = new HashMap<>();
+        SharedPreferences sharedPreferences = getActivity().getSharedPreferences(AppConstants.APP_SHAREDPREF, getActivity().MODE_PRIVATE);
+        String j = sharedPreferences.getString(AppConstants.APP_SHAREDPREF_LOCATORS_JSON, "[]");
+        try {
+            List<LocatorLine> _locators = new ObjectMapper().readValue(j, new TypeReference<List<LocatorLine>>(){});
+            for (LocatorLine locator: _locators) {
+                mLocators.put(locator.getLocatorvalue(), locator);
+                mLocators.put(locator.getLocatorid().toString(), locator);
+            }
+        } catch (IOException e) {
+            ((MainActivity)getActivity()).toggleDialog(e.getLocalizedMessage(), false);
+            e.printStackTrace();
+        }
     }
 
     private void getDateset(Integer shipmentid) {
@@ -126,7 +150,7 @@ public class ShipmentDetailFragment extends Fragment {
             @Override
             public void onSuccess(Shipment shipment, List<ShipmentLine> shipmentlines) {
                 ((MainActivity)getActivity()).toggleProgress(View.GONE);
-                shipmentDetailShipmentId.setText(shipment.getShipmentid().toString());
+                shipmentDetailShipmentId.setText(shipment.getDocumentno());
                 shipmentDetailVendor.setText(shipment.getCustomername());
                 shipmentDetailDate.setText(shipment.getShipmentdate());
                 shipmentDetailCompleted.setText("完成: " + scannedCnt + "/" + mShipmentLines.size());
@@ -163,7 +187,6 @@ public class ShipmentDetailFragment extends Fragment {
     }
 
     public void submitDateset() {
-        Log.d("Tree", "submitDateset");
         APIManagerImpl api = ((MainActivity)getActivity()).getAPIManager();
         try {
             api.postShipment(mShipment, new APIManagerInterface.PostShipmentLsn() {
@@ -189,30 +212,67 @@ public class ShipmentDetailFragment extends Fragment {
     }
 
     public void toggleEdit(ShipmentLine line) {
+        locatorId = line.getLocatorid();
         AlertDialog.Builder ud = new AlertDialog.Builder(getActivity());
         ud.setTitle("修改產品");
         View inflated = getLayoutInflater().inflate(R.layout.layout_update_popup, null);
         inflated.setLayoutParams(new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
         ud.setView(inflated);
         final TextView prodId = inflated.findViewById(R.id.updateDialogProductId);
-        prodId.setText(line.getProductvalue().toString());
+        prodId.setText(line.getProductvalue());
         final TextView expectQty = inflated.findViewById(R.id.updateDialogExpectQty);
         expectQty.setText(line.getExpectedqty().toString());
         final EditText qty = inflated.findViewById(R.id.updateDialogQty);
         qty.setText(line.getScanqty().toString());
-        final EditText locatorId = inflated.findViewById(R.id.updateDialogLocatortId);
-        locatorId.setText(line.getLocatorid().toString());
+        final EditText locatorValue = inflated.findViewById(R.id.updateDialogLocatortValue);
+        locatorValue.setText(mLocators.get(line.getLocatorid().toString()).getLocatorvalue());
+        locatorValue.addTextChangedListener(new TextWatcher() {
+            @Override
+            public void beforeTextChanged(CharSequence charSequence, int i, int i1, int i2) {
+            }
+            @Override
+            public void onTextChanged(CharSequence charSequence, int i, int i1, int i2) {
+            }
+            @Override
+            public void afterTextChanged(Editable editable) {
+                if (supressEdit) return;
+                locatorId = 0;
+                String locatorIdStr = editable.toString();
+                if (locatorIdStr.length() != 0) {
+                    try {
+                        Integer.parseInt(editable.toString());
+                    } catch (NumberFormatException e) {
+                        return;
+                    }
+                    if (mLocators.containsKey(locatorIdStr)) {
+                        locatorId =  Integer.parseInt(editable.toString());
+                        supressEdit = true;
+                        locatorValue.setText(mLocators.get(locatorIdStr).getLocatorvalue());
+                        supressEdit = false;
+                        alertDialog.getButton(AlertDialog.BUTTON_POSITIVE).requestFocus();
+                    }
+                } else {
+                    ((MainActivity)getActivity()).toggleDialog("位置輸入錯誤", false);
+                    locatorId = 0;
+                    locatorValue.setText(mLocators.get(line.getLocatorid().toString()).getLocatorvalue());
+                }
+            }
+        });
         ud.setPositiveButton("確認", new DialogInterface.OnClickListener() {
             public void onClick(DialogInterface dialog, int whichButton) {
+                if (locatorId != 0) {
+                    line.setLocatorid(locatorId);
+                } else {
+                    ((MainActivity)getActivity()).toggleDialog("找不到該位置數據", false);
+                    return;
+                }
                 qtyTxt = qty.getText().toString();
-                locatorTxt = locatorId.getText().toString();
                 line.setScanqty(Integer.parseInt(qtyTxt));
-                line.setLocatorid(Integer.parseInt(locatorTxt));
                 mAdapter.notifyDataSetChanged();
             }
         });
         ud.setNegativeButton("取消", (dialog1, whichButton1) -> dialog1.cancel());
-        ud.show();
+        alertDialog = ud.show();
     }
 
     @Override

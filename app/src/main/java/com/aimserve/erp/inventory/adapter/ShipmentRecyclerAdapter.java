@@ -81,7 +81,7 @@ public class ShipmentRecyclerAdapter extends RecyclerView.Adapter<ShipmentRecycl
 
     @Override
     public void onBindViewHolder(ViewHolder viewHolder, final int position) {
-        viewHolder.getTextViewDocId().setText(mShipments.get(position).getShipmentid().toString());
+        viewHolder.getTextViewDocId().setText(mShipments.get(position).getDocumentno());
         viewHolder.getTextViewProvider().setText("客戶: " + mShipments.get(position).getCustomername());
         viewHolder.getTextViewQty().setText("件數: " + mShipments.get(position).getLinecount().toString());
         viewHolder.getTextViewDate().setText("出貨日期: " + mShipments.get(position).getShipmentdate());

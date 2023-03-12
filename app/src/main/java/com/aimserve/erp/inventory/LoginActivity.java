@@ -14,7 +14,10 @@ import android.widget.Toast;
 import com.aimserve.erp.inventory.constants.AppConstants;
 import com.aimserve.erp.inventory.lib.APIManagerImpl;
 import com.aimserve.erp.inventory.lib.APIManagerInterface;
+import com.aimserve.erp.inventory.model.LocatorLine;
 import com.aimserve.erp.inventory.model.UserToken;
+
+import java.util.List;
 
 public class LoginActivity extends AppCompatActivity {
     FrameLayout progressLayout;
