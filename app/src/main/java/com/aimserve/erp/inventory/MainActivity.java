@@ -4,6 +4,7 @@ import android.content.DialogInterface;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.os.Bundle;
+import android.util.Log;
 import android.view.Menu;
 import android.view.MenuItem;
 import android.view.View;
@@ -80,6 +81,7 @@ public class MainActivity extends AppCompatActivity {
 
         progressLayout = findViewById(R.id.progressLayoutMain);
         api = new APIManagerImpl(this, AppConstants.APP_SERVER_URL, AppConstants.APP_DEBUG);
+        api.setDebug(false);
         onCreateGetLocators();
     }
 

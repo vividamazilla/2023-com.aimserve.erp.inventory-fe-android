@@ -5,6 +5,7 @@ import android.content.SharedPreferences;
 import android.os.Bundle;
 import android.text.Editable;
 import android.text.TextWatcher;
+import android.view.KeyEvent;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -47,6 +48,7 @@ public class ReceiptFragment extends Fragment {
     private List<Receipt> mReceipts;
     private String scannedTxt;
     private AlertDialog mDialog;
+    private boolean supressEdit = false;
 
     public View onCreateView(@NonNull LayoutInflater inflater,
                              ViewGroup container, Bundle savedInstanceState) {
@@ -62,6 +64,14 @@ public class ReceiptFragment extends Fragment {
             inflated.setLayoutParams(new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
             ad.setView(inflated);
             final EditText et = inflated.findViewById(R.id.fragmentDetailDocId);
+            et.setOnKeyListener((view1, keyCode, event) -> {
+                if(keyCode == KeyEvent.KEYCODE_DEL){
+                    supressEdit = true;
+                    et.setText("");
+                    supressEdit = false;
+                }
+                return false;
+            });
             et.addTextChangedListener(new TextWatcher() {
                 @Override
                 public void beforeTextChanged(CharSequence charSequence, int i, int i1, int i2) {}
@@ -69,6 +79,7 @@ public class ReceiptFragment extends Fragment {
                 public void onTextChanged(CharSequence charSequence, int i, int i1, int i2) {}
                 @Override
                 public void afterTextChanged(Editable editable) {
+                    if (supressEdit) return;
                     scannedTxt = et.getText().toString();
                     for (Receipt receipt: mReceipts) {
                         if (receipt.getDocumentno().equalsIgnoreCase(scannedTxt)) {

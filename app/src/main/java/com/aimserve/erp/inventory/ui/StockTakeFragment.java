@@ -3,6 +3,8 @@ package com.aimserve.erp.inventory.ui;
 import android.os.Bundle;
 import android.text.Editable;
 import android.text.TextWatcher;
+import android.util.Log;
+import android.view.KeyEvent;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -37,6 +39,7 @@ public class StockTakeFragment extends Fragment {
     private List<StockTake> mStockTakes;
     private String scannedTxt;
     private AlertDialog mDialog;
+    private boolean supressEdit = false;
 
     public View onCreateView(@NonNull LayoutInflater inflater,
                              ViewGroup container, Bundle savedInstanceState) {
@@ -52,6 +55,14 @@ public class StockTakeFragment extends Fragment {
             inflated.setLayoutParams(new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
             ad.setView(inflated);
             final EditText et = inflated.findViewById(R.id.fragmentDetailDocId);
+            et.setOnKeyListener((view1, keyCode, event) -> {
+                if(keyCode == KeyEvent.KEYCODE_DEL){
+                    supressEdit = true;
+                    et.setText("");
+                    supressEdit = false;
+                }
+                return false;
+            });
             et.addTextChangedListener(new TextWatcher() {
                 @Override
                 public void beforeTextChanged(CharSequence charSequence, int i, int i1, int i2) {}
@@ -59,6 +70,7 @@ public class StockTakeFragment extends Fragment {
                 public void onTextChanged(CharSequence charSequence, int i, int i1, int i2) {}
                 @Override
                 public void afterTextChanged(Editable editable) {
+                    if (supressEdit) return;
                     scannedTxt = et.getText().toString();
                     for (StockTake stockTake: mStockTakes) {
                         if (stockTake.getDocumentno().equalsIgnoreCase(scannedTxt)) {

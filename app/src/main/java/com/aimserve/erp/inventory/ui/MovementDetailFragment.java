@@ -5,6 +5,8 @@ import android.content.SharedPreferences;
 import android.os.Bundle;
 import android.text.Editable;
 import android.text.TextWatcher;
+import android.util.Log;
+import android.view.KeyEvent;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -76,9 +78,18 @@ public class MovementDetailFragment extends Fragment {
         movementDetailMovementId.setText(mMovementHeader.getDocumentno());
         movementDetailCurrentLocatorValue = binding.movementDetailCurrentLocatorValue;
         movementDetailCurrentLocatorValue.setSelectAllOnFocus(true);
+        movementDetailCurrentLocatorValue.setOnKeyListener((view, keyCode, event) -> {
+            if(keyCode == KeyEvent.KEYCODE_DEL){
+                supressEdit = true;
+                movementDetailCurrentLocatorValue.setText("");
+                supressEdit = false;
+            }
+            return false;
+        });
         movementDetailCurrentLocatorValue.addTextChangedListener(new TextWatcher() {
             @Override
-            public void beforeTextChanged(CharSequence charSequence, int i, int i1, int i2) {}
+            public void beforeTextChanged(CharSequence charSequence, int i, int i1, int i2) {
+            }
             @Override
             public void onTextChanged(CharSequence charSequence, int i, int i1, int i2) {}
             @Override
@@ -145,6 +156,14 @@ public class MovementDetailFragment extends Fragment {
         inflated.setLayoutParams(new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
         ad.setView(inflated);
         final EditText et = inflated.findViewById(R.id.fragmentDetailDocId);
+        et.setOnKeyListener((view1, keyCode, event) -> {
+            if(keyCode == KeyEvent.KEYCODE_DEL){
+                supressEdit = true;
+                et.setText("");
+                supressEdit = false;
+            }
+            return false;
+        });
         et.addTextChangedListener(new TextWatcher() {
             @Override
             public void beforeTextChanged(CharSequence charSequence, int i, int i1, int i2) {}
@@ -389,6 +408,14 @@ public class MovementDetailFragment extends Fragment {
         qty.setText(line.getMovementqty().toString());
         final EditText locatorValue = inflated.findViewById(R.id.updateDialogLocatortValue);
         locatorValue.setText(mLocators.get(line.getLocatorid().toString()).getLocatorvalue());
+        locatorValue.setOnKeyListener((view1, keyCode, event) -> {
+            if(keyCode == KeyEvent.KEYCODE_DEL){
+                supressEdit = true;
+                locatorValue.setText("");
+                supressEdit = false;
+            }
+            return false;
+        });
         locatorValue.addTextChangedListener(new TextWatcher() {
             @Override
             public void beforeTextChanged(CharSequence charSequence, int i, int i1, int i2) {}

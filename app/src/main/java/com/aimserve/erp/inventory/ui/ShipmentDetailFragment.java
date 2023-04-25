@@ -6,6 +6,7 @@ import android.os.Bundle;
 import android.text.Editable;
 import android.text.TextWatcher;
 import android.util.Log;
+import android.view.KeyEvent;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -226,6 +227,14 @@ public class ShipmentDetailFragment extends Fragment {
         qty.setText(line.getScanqty().toString());
         final EditText locatorValue = inflated.findViewById(R.id.updateDialogLocatortValue);
         locatorValue.setText(mLocators.get(line.getLocatorid().toString()).getLocatorvalue());
+        locatorValue.setOnKeyListener((view1, keyCode, event) -> {
+            if(keyCode == KeyEvent.KEYCODE_DEL){
+                supressEdit = true;
+                locatorValue.setText("");
+                supressEdit = false;
+            }
+            return false;
+        });
         locatorValue.addTextChangedListener(new TextWatcher() {
             @Override
             public void beforeTextChanged(CharSequence charSequence, int i, int i1, int i2) {
