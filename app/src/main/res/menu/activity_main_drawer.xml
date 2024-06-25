@@ -5,16 +5,16 @@
 
     <group android:checkableBehavior="single">
         <item
-            android:id="@+id/nav_receipt"
-            android:title="入庫" />
+            android:id="@+id/nav_drawer_receipt"
+            android:title="　　 入庫　　　" />
         <item
-            android:id="@+id/nav_shipment"
-            android:title="出庫" />
+            android:id="@+id/nav_drawer_shipment"
+            android:title="　　 出庫　　　" />
         <item
-            android:id="@+id/nav_movement"
-            android:title="移倉" />
+            android:id="@+id/nav_drawer_movement"
+            android:title="　　 移倉　　　" />
         <item
-            android:id="@+id/nav_stocktake"
-            android:title="盤點" />
+            android:id="@+id/nav_drawer_stocktake"
+            android:title="　　 盤點　　　" />
     </group>
 </menu>

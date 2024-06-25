@@ -2,6 +2,9 @@ package com.aimserve.erp.inventory.adapter;
 
 import android.content.Context;
 import android.graphics.Color;
+import android.graphics.drawable.ColorDrawable;
+import android.os.Build;
+import android.view.KeyEvent;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -13,12 +16,15 @@ import androidx.fragment.app.FragmentTransaction;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.aimserve.erp.inventory.R;
+import com.aimserve.erp.inventory.constants.KeyConstants;
 import com.aimserve.erp.inventory.model.StockTake;
+import com.aimserve.erp.inventory.ui.ReceiptDetailFragment;
 import com.aimserve.erp.inventory.ui.StockTakeDetailFragment;
 
 import java.util.List;
 
-public class StockTakeRecyclerAdapter extends RecyclerView.Adapter<StockTakeRecyclerAdapter.ViewHolder> {
+// public class StockTakeRecyclerAdapter extends RecyclerView.Adapter<StockTakeRecyclerAdapter.ViewHolder> {
+public class StockTakeRecyclerAdapter extends InputTrackingRecyclerViewAdapter<StockTakeRecyclerAdapter.ViewHolder> {
     private static final String TAG = "StockTakeRecyclerAdapter";
     private Context mContext;
     private List<StockTake> mStockTakes;
@@ -34,8 +40,36 @@ public class StockTakeRecyclerAdapter extends RecyclerView.Adapter<StockTakeRecy
                 row_index = getAbsoluteAdapterPosition();
                 StockTakeRecyclerAdapter.this.notifyDataSetChanged();
                 FragmentTransaction transaction = ((FragmentActivity)mContext).getSupportFragmentManager().beginTransaction();
-                transaction.replace(R.id.nav_host_fragment, new StockTakeDetailFragment(mStockTakes.get(row_index).getStocktakeid()));
+                transaction.add(R.id.nav_host_fragment, new StockTakeDetailFragment(mStockTakes.get(row_index).getStocktakeid()), "StockTakeDetailFragment");
+                transaction.addToBackStack("StockTakeDetailFragment");
                 transaction.commit();
+            });
+            v.setOnKeyListener(new View.OnKeyListener() {
+                @Override
+                public boolean onKey(View v, int keyCode, KeyEvent event) {
+                    if (event.getAction() == KeyEvent.ACTION_UP)
+                        if (keyCode == KeyConstants.KEY_ENT || keyCode == KeyConstants.KEY_RIGHT) {
+                            row_index = getAbsoluteAdapterPosition();
+                            StockTakeRecyclerAdapter.this.notifyDataSetChanged();
+                            FragmentTransaction transaction = ((FragmentActivity)mContext).getSupportFragmentManager().beginTransaction();
+                            transaction.add(R.id.nav_host_fragment, new StockTakeDetailFragment(mStockTakes.get(row_index).getStocktakeid()), "StockTakeDetailFragment");
+                            transaction.addToBackStack("StockTakeDetailFragment");
+                            transaction.commit();
+                            return true;
+                        }
+                    return false;
+                }
+            });
+            v.setOnFocusChangeListener(new View.OnFocusChangeListener() {
+                @Override
+                public void onFocusChange(View v, boolean hasFocus) {
+                    ColorDrawable selectedDrawable = new ColorDrawable(hasFocus ? 0xFFBDBDBD : 0X00000000);
+                    if(Build.VERSION.SDK_INT >= Build.VERSION_CODES.JELLY_BEAN) {
+                        v.setBackground(selectedDrawable);
+                    } else {
+                        v.setBackgroundDrawable(selectedDrawable);
+                    }
+                }
             });
             recyclerListItemFrameLayout = v.findViewById(R.id.recyclerListItemFrameLayout);
             textViewDocId = v.findViewById(R.id.textViewDocId);
@@ -66,6 +100,7 @@ public class StockTakeRecyclerAdapter extends RecyclerView.Adapter<StockTakeRecy
     }
 
     public StockTakeRecyclerAdapter(Context context, List<StockTake> StockTakes) {
+        super(context);
         mContext = context;
         mStockTakes = StockTakes;
     }
@@ -78,6 +113,14 @@ public class StockTakeRecyclerAdapter extends RecyclerView.Adapter<StockTakeRecy
 
     @Override
     public void onBindViewHolder(ViewHolder viewHolder, final int position) {
+        boolean isSelected = position == getSelectedItem();
+        ColorDrawable selectedDrawable = new ColorDrawable(isSelected ? 0xFFBDBDBD : 0X00000000);
+        if(Build.VERSION.SDK_INT >= Build.VERSION_CODES.JELLY_BEAN) {
+            viewHolder.itemView.setBackground(selectedDrawable);
+        } else {
+            viewHolder.itemView.setBackgroundDrawable(selectedDrawable);
+        }
+        viewHolder.itemView.setSelected(isSelected);
         viewHolder.getTextViewDocId().setText(mStockTakes.get(position).getDocumentno());
         viewHolder.getTextViewProvider().setText("位置: " + mStockTakes.get(position).getWarehousename());
         viewHolder.getTextViewQty().setText("件數: " + mStockTakes.get(position).getLinecount().toString());

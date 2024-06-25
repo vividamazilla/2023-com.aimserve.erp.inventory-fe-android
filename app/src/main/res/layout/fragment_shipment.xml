@@ -23,40 +23,196 @@
             android:orientation="horizontal">
 
             <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
+                android:layout_width="10sp"
+                android:layout_height="match_parent"
                 android:layout_margin="1sp"
                 android:layout_weight="1"
-                android:padding="12sp"
+                android:insetTop="0sp"
+                android:insetBottom="0sp"
+                android:padding="0sp"
+                android:gravity="center_horizontal|center_vertical"
                 android:text="出貨清單"
                 android:textAlignment="center"
                 android:textSize="20sp" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/buttonScan"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
+                android:layout_width="10sp"
+                android:layout_height="match_parent"
                 android:layout_margin="1sp"
                 android:layout_weight="1"
                 android:insetTop="0sp"
                 android:insetBottom="0sp"
-                android:text="掃描單號"
+                android:padding="0sp"
+                android:text="掃描單號\n(SCAN)"
                 android:textSize="20sp"
                 app:cornerRadius="0dp"
                 app:iconPadding="0sp" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/buttonFilter"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
+                android:layout_width="10sp"
+                android:layout_height="match_parent"
                 android:layout_margin="1sp"
                 android:layout_weight="1"
                 android:insetTop="0sp"
                 android:insetBottom="0sp"
-                android:text="數據過濾"
+                android:padding="0sp"
+                android:text="數據過濾\n(P3)"
                 android:textSize="20sp"
                 app:cornerRadius="0dp"
                 app:iconPadding="0sp" />
+
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/filterLayout"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:clickable="true"
+            android:orientation="vertical"
+            android:visibility="gone"
+            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toTopOf="parent">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:layout_width="100sp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="3"
+                    android:padding="12sp"
+                    android:text="出貨編號"
+                    android:textSize="20sp" />
+
+                <EditText
+                    android:id="@+id/filterDocId"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="7"
+                    android:ems="10"
+                    android:enabled="true"
+                    android:inputType="textPersonName"
+                    tools:ignore="TouchTargetSizeCheck" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:layout_width="100sp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="3"
+                    android:padding="12sp"
+                    android:text="供應商"
+                    android:textSize="20sp" />
+
+                <EditText
+                    android:id="@+id/filterVendor"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="7"
+                    android:ems="10"
+                    android:enabled="true"
+                    android:inputType="textPersonName"
+                    tools:ignore="TouchTargetSizeCheck" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:layout_width="100sp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="3"
+                    android:padding="12sp"
+                    android:text="開始日期"
+                    android:textSize="20sp" />
+
+                <EditText
+                    android:id="@+id/filterStartDate"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="7"
+                    android:ems="10"
+                    android:enabled="true"
+                    android:clickable="false"
+                    android:cursorVisible="false"
+                    android:focusable="false"
+                    android:focusableInTouchMode="false"
+                    android:inputType="textPersonName"
+                    tools:ignore="TouchTargetSizeCheck" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:layout_width="100sp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="3"
+                    android:padding="12sp"
+                    android:text="截至日期"
+                    android:textSize="20sp" />
+
+                <EditText
+                    android:id="@+id/filterEndDate"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="7"
+                    android:ems="10"
+                    android:enabled="true"
+                    android:clickable="false"
+                    android:cursorVisible="false"
+                    android:focusable="false"
+                    android:focusableInTouchMode="false"
+                    android:inputType="textPersonName"
+                    tools:ignore="TouchTargetSizeCheck" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal">
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/actionClearFilter"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_margin="1sp"
+                    android:layout_weight="1"
+                    android:insetTop="0sp"
+                    android:insetBottom="0sp"
+                    android:text="清除"
+                    android:textSize="20sp"
+                    app:backgroundTint="@android:color/darker_gray"
+                    app:cornerRadius="0dp"
+                    app:iconPadding="0sp" />
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/actionFilter"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_margin="1sp"
+                    android:layout_weight="1"
+                    android:insetTop="0sp"
+                    android:insetBottom="0sp"
+                    android:text="過濾"
+                    android:textSize="20sp"
+                    app:cornerRadius="0dp"
+                    app:iconPadding="0sp" />
+            </LinearLayout>
+
 
         </LinearLayout>
 

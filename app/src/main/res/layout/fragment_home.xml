@@ -25,7 +25,7 @@
                 android:layout_weight="1"
                 android:insetTop="0sp"
                 android:insetBottom="0sp"
-                android:text="入庫"
+                android:text="入庫\n(F1)"
                 android:textSize="42sp"
                 app:cornerRadius="0dp" />
 
@@ -37,7 +37,7 @@
                 android:layout_weight="1"
                 android:insetTop="0sp"
                 android:insetBottom="0sp"
-                android:text="出庫"
+                android:text="出庫\n(F2)"
                 android:textSize="42sp"
                 app:cornerRadius="0dp" />
         </TableRow>
@@ -55,7 +55,7 @@
                 android:layout_weight="1"
                 android:insetTop="0sp"
                 android:insetBottom="0sp"
-                android:text="移倉"
+                android:text="移倉\n(F3)"
                 android:textSize="42sp"
                 app:cornerRadius="0dp" />
 
@@ -67,7 +67,7 @@
                 android:layout_weight="1"
                 android:insetTop="0sp"
                 android:insetBottom="0sp"
-                android:text="盤點"
+                android:text="盤點\n(F4)"
                 android:textSize="42sp"
                 app:cornerRadius="0dp" />
         </TableRow>

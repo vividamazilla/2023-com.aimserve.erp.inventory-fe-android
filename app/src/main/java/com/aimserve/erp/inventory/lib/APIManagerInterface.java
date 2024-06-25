@@ -7,10 +7,17 @@ import java.util.List;
 
 public interface APIManagerInterface {
 
-    void postLogin(String username, String password, GetDataLsn lsn);
-    interface GetDataLsn {
+    void postLogin(String username, String password, PostLoginLsn lsn);
+    interface PostLoginLsn {
         void onStart();
         void onSuccess(UserToken token);
+        void onFailure(int statusCode, String msg);
+    };
+
+    void postLogin2(String username, String password, PostLogin2Lsn lsn);
+    interface PostLogin2Lsn {
+        void onStart();
+        void onSuccess(User2Token token);
         void onFailure(int statusCode, String msg);
     };
 
@@ -28,7 +35,7 @@ public interface APIManagerInterface {
         void onFailure(int statusCode, String msg);
     }
 
-    void getReceipts(GetReceiptsLsn lsn);
+    void getReceipts(String filterDocId, String filterVendor, String filterStartDate, String filterEndDate, GetReceiptsLsn lsn);
     interface GetReceiptsLsn {
         void onStart();
         void onSuccess(List<Receipt> receipts);
@@ -49,7 +56,7 @@ public interface APIManagerInterface {
         void onFailure(int statusCode, String msg);
     }
 
-    void getShipments(GetShipmentsLsn lsn);
+    void getShipments(String filterDocId, String filterVendor, String filterStartDate, String filterEndDate,  GetShipmentsLsn lsn);
     interface GetShipmentsLsn {
         void onStart();
         void onSuccess(List<Shipment> shipments);
@@ -70,7 +77,7 @@ public interface APIManagerInterface {
         void onFailure(int statusCode, String msg);
     }
 
-    void getMovements(GetMovementsLsn lsn);
+    void getMovements(String filterDocId, String filterVendor, String filterStartDate, String filterEndDate, GetMovementsLsn lsn);
     interface GetMovementsLsn {
         void onStart();
         void onSuccess(List<Movement> movements);
@@ -84,7 +91,6 @@ public interface APIManagerInterface {
         void onFailure(int statusCode, String msg);
     }
 
-    void postMovement(String movementdate, PostMovementLsn lsn);
     void postMovement(Movement movement, PostMovementLsn lsn) throws JsonProcessingException;
     interface PostMovementLsn {
         void onStart();
@@ -92,7 +98,14 @@ public interface APIManagerInterface {
         void onFailure(int statusCode, String msg);
     }
 
-    void getStockTakes(GetStockTakesLsn lsn);
+    void postMovement(String movementdate, PostMovement2Lsn lsn);
+    interface PostMovement2Lsn {
+        void onStart();
+        void onSuccess(Movement movement);
+        void onFailure(int statusCode, String msg);
+    }
+
+    void getStockTakes(String filterDocId, String filterVendor, String filterStartDate, String filterEndDate, GetStockTakesLsn lsn);
     interface GetStockTakesLsn {
         void onStart();
         void onSuccess(List<StockTake> stocktakes);
@@ -105,11 +118,17 @@ public interface APIManagerInterface {
         void onSuccess(StockTake stockTake, List<StockTakeLine> lines);
         void onFailure(int statusCode, String msg);
     }
-
     void postStockTake(StockTake stockTake, PostStockTakeLsn lsn) throws JsonProcessingException;
     interface PostStockTakeLsn {
         void onStart();
         void onSuccess();
+        void onFailure(int statusCode, String msg);
+    }
+
+    void postStockTake(String stockTakeDate, String icNumber, PostStockTake2Lsn lsn);
+    interface PostStockTake2Lsn {
+        void onStart();
+        void onSuccess(StockTake stockTake);
         void onFailure(int statusCode, String msg);
     }
 

@@ -1,6 +1,7 @@
 package com.aimserve.erp.inventory.lib;
 
 import android.content.Context;
+import android.util.Log;
 
 import com.aimserve.erp.inventory.model.BaseModel;
 import com.aimserve.erp.inventory.model.Locator;
@@ -9,6 +10,7 @@ import com.aimserve.erp.inventory.model.Product;
 import com.aimserve.erp.inventory.model.Receipt;
 import com.aimserve.erp.inventory.model.Shipment;
 import com.aimserve.erp.inventory.model.StockTake;
+import com.aimserve.erp.inventory.model.User2Token;
 import com.aimserve.erp.inventory.model.UserToken;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
@@ -43,7 +45,7 @@ public class APIManagerImpl extends APIManagerBaseImpl implements APIManagerInte
         super(context, baseURL, client, debug);
     }
 
-    public void postLogin(String username, String password, APIManagerInterface.GetDataLsn lsn) {
+    public void postLogin(String username, String password, APIManagerInterface.PostLoginLsn lsn) {
         String URL = "/StockServlet";
         RequestParams requestParams = new RequestParams();
         requestParams.add("Type", "Login");
@@ -66,6 +68,42 @@ public class APIManagerImpl extends APIManagerBaseImpl implements APIManagerInte
                     }
                     setUserId(token.getUserid());
                     setUserAccessToken(token.getRequesttoken());
+                    lsn.onSuccess(token);
+                } catch (IOException e) {
+                    lsn.onFailure(0, e.getLocalizedMessage());
+                    e.printStackTrace();
+                }
+            }
+            @Override
+            public void onFailure(int statusCode, Header[] headers, String responseString, Throwable e) {
+                debug(statusCode, headers, responseString, e);
+            }
+        });
+    }
+
+    public void postLogin2(String username, String password, APIManagerInterface.PostLogin2Lsn lsn) {
+        String URL = "/StockServlet";
+        RequestParams requestParams = new RequestParams();
+        requestParams.add("Type", "Login2");
+        requestParams.add("username", username);
+        requestParams.add("password", password);
+        getClient().post(this.getBaseURL()+URL, requestParams, new TextHttpResponseHandler() {
+            @Override
+            public void onStart() {
+                lsn.onStart();
+            }
+            @Override
+            public void onSuccess(int statusCode, Header[] headers, String responseString) {
+                debug(statusCode, headers, responseString);
+                ObjectMapper mapper = new ObjectMapper();
+                try {
+                    User2Token token = mapper.readValue(responseString, User2Token.class);
+                    if (token.getStatus() != 0) {
+                        lsn.onFailure(token.getStatus(), token.getMsg());
+                        return;
+                    }
+                    setUserId(token.getUserid());
+//                    setUserAccessToken(token.getRequesttoken());
                     lsn.onSuccess(token);
                 } catch (IOException e) {
                     lsn.onFailure(0, e.getLocalizedMessage());
@@ -149,11 +187,23 @@ public class APIManagerImpl extends APIManagerBaseImpl implements APIManagerInte
     }
 
     @Override
-    public void getReceipts(GetReceiptsLsn lsn) {
+    public void getReceipts(String filterDocId, String filterVendor, String filterStartDate, String filterEndDate, GetReceiptsLsn lsn) {
         String URL = "/StockServlet";
         RequestParams requestParams = new RequestParams();
         requestParams.add("Type", "getReceipts");
         requestParams.add("requesttoken", getUserAccessToken());
+        if (filterDocId != null && filterDocId.length() > 0) {
+            requestParams.add("documentno", filterDocId);
+        }
+        if (filterVendor != null && filterVendor.length() > 0) {
+            requestParams.add("vendorname", filterVendor);
+        }
+        if (filterStartDate != null && filterStartDate.length() > 0) {
+            requestParams.add("datefrom", filterStartDate);
+        }
+        if (filterEndDate != null && filterEndDate.length() > 0) {
+            requestParams.add("dateto", filterEndDate);
+        }
         getClient().post(this.getBaseURL()+URL, requestParams, new TextHttpResponseHandler() {
             @Override
             public void onStart() {
@@ -259,11 +309,23 @@ public class APIManagerImpl extends APIManagerBaseImpl implements APIManagerInte
     }
 
     @Override
-    public void getShipments(GetShipmentsLsn lsn) {
+    public void getShipments(String filterDocId, String filterVendor, String filterStartDate, String filterEndDate, GetShipmentsLsn lsn) {
         String URL = "/StockServlet";
         RequestParams requestParams = new RequestParams();
         requestParams.add("Type", "getShipments");
         requestParams.add("requesttoken", getUserAccessToken());
+        if (filterDocId != null && filterDocId.length() > 0) {
+            requestParams.add("documentno", filterDocId);
+        }
+        if (filterVendor != null && filterVendor.length() > 0) {
+            requestParams.add("vendorname", filterVendor);
+        }
+        if (filterStartDate != null && filterStartDate.length() > 0) {
+            requestParams.add("datefrom", filterStartDate);
+        }
+        if (filterEndDate != null && filterEndDate.length() > 0) {
+            requestParams.add("dateto", filterEndDate);
+        }
         getClient().post(this.getBaseURL()+URL, requestParams, new TextHttpResponseHandler() {
             @Override
             public void onStart() {
@@ -369,11 +431,23 @@ public class APIManagerImpl extends APIManagerBaseImpl implements APIManagerInte
     }
 
     @Override
-    public void getMovements(GetMovementsLsn lsn) {
+    public void getMovements(String filterDocId, String filterVendor, String filterStartDate, String filterEndDate, GetMovementsLsn lsn) {
         String URL = "/StockServlet";
         RequestParams requestParams = new RequestParams();
         requestParams.add("Type", "getMovements");
         requestParams.add("requesttoken", getUserAccessToken());
+        if (filterDocId != null && filterDocId.length() > 0) {
+            requestParams.add("documentno", filterDocId);
+        }
+        if (filterVendor != null && filterVendor.length() > 0) {
+            requestParams.add("vendorname", filterVendor);
+        }
+        if (filterStartDate != null && filterStartDate.length() > 0) {
+            requestParams.add("datefrom", filterStartDate);
+        }
+        if (filterEndDate != null && filterEndDate.length() > 0) {
+            requestParams.add("dateto", filterEndDate);
+        }
         getClient().post(this.getBaseURL()+URL, requestParams, new TextHttpResponseHandler() {
             @Override
             public void onStart() {
@@ -443,7 +517,7 @@ public class APIManagerImpl extends APIManagerBaseImpl implements APIManagerInte
     }
 
     @Override
-    public void postMovement(String movementdate, PostMovementLsn lsn) {
+    public void postMovement(String movementdate, PostMovement2Lsn lsn) {
         String URL = "/StockServlet";
         RequestParams requestParams = new RequestParams();
         requestParams.add("Type", "addNewMove");
@@ -465,7 +539,7 @@ public class APIManagerImpl extends APIManagerBaseImpl implements APIManagerInte
                         lsn.onFailure(movement.getStatus(), movement.getMsg());
                         return;
                     }
-                    lsn.onSuccess();
+                    lsn.onSuccess(movement);
                 } catch (IOException e) {
                     lsn.onFailure(0, e.getLocalizedMessage());
                     e.printStackTrace();
@@ -519,11 +593,23 @@ public class APIManagerImpl extends APIManagerBaseImpl implements APIManagerInte
     }
 
     @Override
-    public void getStockTakes(GetStockTakesLsn lsn) {
+    public void getStockTakes(String filterDocId, String filterVendor, String filterStartDate, String filterEndDate, GetStockTakesLsn lsn) {
         String URL = "/StockServlet";
         RequestParams requestParams = new RequestParams();
         requestParams.add("Type", "getStockTakes");
         requestParams.add("requesttoken", getUserAccessToken());
+        if (filterDocId != null && filterDocId.length() > 0) {
+            requestParams.add("documentno", filterDocId);
+        }
+        if (filterVendor != null && filterVendor.length() > 0) {
+            requestParams.add("vendorname", filterVendor);
+        }
+        if (filterStartDate != null && filterStartDate.length() > 0) {
+            requestParams.add("datefrom", filterStartDate);
+        }
+        if (filterEndDate != null && filterEndDate.length() > 0) {
+            requestParams.add("dateto", filterEndDate);
+        }
         getClient().post(this.getBaseURL()+URL, requestParams, new TextHttpResponseHandler() {
             @Override
             public void onStart() {
@@ -593,6 +679,46 @@ public class APIManagerImpl extends APIManagerBaseImpl implements APIManagerInte
     }
 
     @Override
+    public void postStockTake(String stockTakeDate, String icNumber, PostStockTake2Lsn lsn) {
+        String URL = "/StockServlet";
+        RequestParams requestParams = new RequestParams();
+        requestParams.add("Type", "addNewStockTake");
+        requestParams.add("requesttoken", getUserAccessToken());
+        requestParams.add("userid", getUserId().toString());
+        requestParams.add("stocktakedate", stockTakeDate);
+        if (icNumber != null) requestParams.add("icnumber", icNumber);
+        getClient().post(this.getBaseURL()+URL, requestParams, new TextHttpResponseHandler() {
+            @Override
+            public void onStart() {
+                lsn.onStart();
+            }
+            @Override
+            public void onSuccess(int statusCode, Header[] headers, String responseString) {
+                debug(statusCode, headers, responseString);
+                ObjectMapper mapper = new ObjectMapper();
+                Log.d("Tree", "postStockTake" + responseString);
+                try {
+
+                    StockTake stockTake = mapper.readValue(responseString, StockTake.class);
+                    if (stockTake.getStatus() != 0) {
+                        lsn.onFailure(stockTake.getStatus(), stockTake.getMsg());
+                        return;
+                    }
+                    Log.d("Tree", "postStockTake success");
+                    lsn.onSuccess(stockTake);
+                } catch (IOException e) {
+                    lsn.onFailure(0, e.getLocalizedMessage());
+                    e.printStackTrace();
+                }
+            }
+            @Override
+            public void onFailure(int statusCode, Header[] headers, String responseString, Throwable e) {
+                debug(statusCode, headers, responseString, e);
+            }
+        });
+    }
+
+        @Override
     public void postStockTake(StockTake stockTake, PostStockTakeLsn lsn) throws JsonProcessingException {
         String URL = "/StockServlet";
         RequestParams requestParams = new RequestParams();

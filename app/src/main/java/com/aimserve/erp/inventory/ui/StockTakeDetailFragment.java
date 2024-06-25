@@ -27,10 +27,12 @@ import com.aimserve.erp.inventory.MainActivity;
 import com.aimserve.erp.inventory.R;
 import com.aimserve.erp.inventory.adapter.StocktakeDetailRecyclerAdapter;
 import com.aimserve.erp.inventory.constants.AppConstants;
+import com.aimserve.erp.inventory.constants.KeyConstants;
 import com.aimserve.erp.inventory.databinding.FragmentStocktakeDetailBinding;
 import com.aimserve.erp.inventory.lib.APIManagerImpl;
 import com.aimserve.erp.inventory.lib.APIManagerInterface;
 import com.aimserve.erp.inventory.model.LocatorLine;
+import com.aimserve.erp.inventory.model.Movement;
 import com.aimserve.erp.inventory.model.MovementLine;
 import com.aimserve.erp.inventory.model.ProductLine;
 import com.aimserve.erp.inventory.model.ReceiptLine;
@@ -50,10 +52,10 @@ public class StockTakeDetailFragment extends Fragment {
 
     private FragmentStocktakeDetailBinding binding;
     private StocktakeDetailRecyclerAdapter mAdapter;
+    private RecyclerView recyclerView;
     private Integer mStockTakeId;
     private StockTake mStockTake;
     private List<StockTakeLine> mStockTakeLines;
-//    private List<String> mStockTakeLinesScanned;
     private HashMap<String, LocatorLine> mLocators;
     private HashMap<String, ProductLine> mProducts;
     private EditText stockTakeDetailDocId, stockTakeDetailCurrentLocatorValue, stockTakeDetailDate;
@@ -64,6 +66,7 @@ public class StockTakeDetailFragment extends Fragment {
     private Integer dialogEditLocatorId = 0, currentLocatorId = 0;
     private String scannedTxt, qtyTxt;
     private boolean supressEdit = false;
+    private boolean supressDialog = false;
 
     public StockTakeDetailFragment(Integer stockTakeId) {
         super();
@@ -79,8 +82,9 @@ public class StockTakeDetailFragment extends Fragment {
         stockTakeDetailCurrentLocatorValue = binding.stockTakeDetailCurrentLocatorValue;
         stockTakeDetailCurrentLocatorValue.setSelectAllOnFocus(true);
         stockTakeDetailCurrentLocatorValue.setOnKeyListener((view1, keyCode, event) -> {
-            if(keyCode == KeyEvent.KEYCODE_DEL){
+            if(keyCode == KeyEvent.KEYCODE_DEL && event.getAction() == KeyEvent.ACTION_DOWN){
                 supressEdit = true;
+                currentLocatorId = 0;
                 stockTakeDetailCurrentLocatorValue.setText("");
                 supressEdit = false;
             }
@@ -95,15 +99,15 @@ public class StockTakeDetailFragment extends Fragment {
             public void afterTextChanged(Editable editable) {
                 if (supressEdit) return;
                 currentLocatorId = 0;
-                String locatorIdStr = editable.toString();
+                String locatorIdStr = editable.toString().replaceAll("\r", "").replaceAll("\n", "");
                 if (locatorIdStr.length() != 0) {
-                    try {
-                        Integer.parseInt(editable.toString());
-                    } catch (NumberFormatException e) {
-                        return;
-                    }
+//                    try {
+//                        Integer.parseInt(locatorIdStr);
+//                    } catch (NumberFormatException e) {
+//                        return;
+//                    }
                     if (mLocators.containsKey(locatorIdStr)) {
-                        currentLocatorId =  Integer.parseInt(editable.toString());
+                        currentLocatorId = mLocators.get(locatorIdStr).getLocatorid();
                         supressEdit = true;
                         stockTakeDetailCurrentLocatorValue.setText(mLocators.get(locatorIdStr).getLocatorvalue());
                         supressEdit = false;
@@ -124,7 +128,7 @@ public class StockTakeDetailFragment extends Fragment {
         buttonScan.setOnClickListener(view -> {
             toggleDialogScan();
         });
-        RecyclerView recyclerView = binding.recyclerViewDetail;
+        recyclerView = binding.recyclerViewDetail;
         recyclerView.addItemDecoration(new DividerItemDecoration(getContext(), DividerItemDecoration.VERTICAL));
         int scrollPosition = 0;
         if (recyclerView.getLayoutManager() != null) {
@@ -141,10 +145,14 @@ public class StockTakeDetailFragment extends Fragment {
     }
 
     private void toggleDialogScan() {
+        if (supressDialog) {
+            return;
+        }
         if (currentLocatorId == 0) {
             ((MainActivity)getActivity()).toggleDialog("請先輸入當前位置", false);
             return;
         }
+        supressDialog = true;
         AlertDialog.Builder ad = new AlertDialog.Builder(getActivity());
         ad.setTitle("輸入 / 掃描條碼");
         View inflated = getLayoutInflater().inflate(R.layout.layout_scan_popup, null);
@@ -152,7 +160,7 @@ public class StockTakeDetailFragment extends Fragment {
         ad.setView(inflated);
         final EditText et = inflated.findViewById(R.id.fragmentDetailDocId);
         et.setOnKeyListener((view1, keyCode, event) -> {
-            if(keyCode == KeyEvent.KEYCODE_DEL){
+            if(keyCode == KeyEvent.KEYCODE_DEL && event.getAction() == KeyEvent.ACTION_DOWN){
                 supressEdit = true;
                 et.setText("");
                 supressEdit = false;
@@ -167,13 +175,8 @@ public class StockTakeDetailFragment extends Fragment {
             @Override
             public void afterTextChanged(Editable editable) {
                 if (supressEdit) return;
-                scannedTxt = editable.toString();
+                scannedTxt = editable.toString().replaceAll("\r", "").replaceAll("\n", "");
                 if (scannedTxt.length() != 0) {
-//                    try {
-//                        Integer.parseInt(editable.toString());
-//                    } catch (NumberFormatException e) {
-//                        return;
-//                    }
                     if (mProducts.containsKey(scannedTxt)) {
                         boolean has = false;
                         for (StockTakeLine line: mStockTakeLines) {
@@ -205,7 +208,13 @@ public class StockTakeDetailFragment extends Fragment {
             dialog.dismiss();
             stockTakeDetailCurrentLocatorValue.requestFocus();
         });
-        ad.show();
+        AlertDialog dialog= ad.show();
+        dialog.setOnDismissListener(new DialogInterface.OnDismissListener() {
+            @Override
+            public void onDismiss(DialogInterface dialog) {
+                supressDialog = false;
+            }
+        });
         et.requestFocus();
     }
 
@@ -258,7 +267,8 @@ public class StockTakeDetailFragment extends Fragment {
             @Override
             public void onFailure(int statusCode, String msg) {
                 ((MainActivity)getActivity()).toggleProgress(View.GONE);
-                Toast.makeText(getActivity(), msg, Toast.LENGTH_LONG);
+                ((MainActivity)getActivity()).toggleDialog(msg, false);
+                Toast.makeText(getActivity(), msg, Toast.LENGTH_LONG).show();
             }
         });
     }
@@ -278,6 +288,7 @@ public class StockTakeDetailFragment extends Fragment {
     public void submitDateset() {
         APIManagerImpl api = ((MainActivity)getActivity()).getAPIManager();
         try {
+            mStockTake.setLines(mStockTakeLines);
             api.postStockTake(mStockTake, new APIManagerInterface.PostStockTakeLsn() {
                 @Override
                 public void onStart() {
@@ -285,8 +296,11 @@ public class StockTakeDetailFragment extends Fragment {
                 }
                 @Override
                 public void onSuccess() {
+                    StockTakeFragment stf = (StockTakeFragment) getActivity().getSupportFragmentManager().findFragmentByTag("StockTakeFragment");
+                    stf.getDateset(null);
                     ((MainActivity)getActivity()).toggleProgress(View.GONE);
-                    ((MainActivity)getActivity()).toggleDialog("完成", true);
+//                    ((MainActivity)getActivity()).toggleDialog("完成", true);
+                    getActivity().getSupportFragmentManager().popBackStackImmediate();
                 }
                 @Override
                 public void onFailure(int statusCode, String msg) {
@@ -296,6 +310,7 @@ public class StockTakeDetailFragment extends Fragment {
             });
         } catch (JsonProcessingException e) {
             e.printStackTrace();
+            ((MainActivity)getActivity()).toggleDialog("Exception", false);
             Toast.makeText(getActivity(), "Exception", Toast.LENGTH_LONG).show();
         }
     }
@@ -303,7 +318,7 @@ public class StockTakeDetailFragment extends Fragment {
     public void toggleEdit(StockTakeLine line) {
         locatorId = line.getLocatorid();
         AlertDialog.Builder ud = new AlertDialog.Builder(getActivity());
-        ud.setTitle("修改產品");
+        ud.setTitle("修改明細");
         View inflated = getLayoutInflater().inflate(R.layout.layout_update_popup_smuggled, null);
         inflated.setLayoutParams(new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
         ud.setView(inflated);
@@ -314,10 +329,22 @@ public class StockTakeDetailFragment extends Fragment {
         final EditText locatorValue = inflated.findViewById(R.id.updateDialogLocatortValue);
         locatorValue.setText(mLocators.get(line.getLocatorid().toString()).getLocatorvalue());
         locatorValue.setOnKeyListener((view1, keyCode, event) -> {
-            if(keyCode == KeyEvent.KEYCODE_DEL){
+            if(keyCode == KeyEvent.KEYCODE_DEL && event.getAction() == KeyEvent.ACTION_DOWN){
                 supressEdit = true;
+                locatorId = 0;
                 locatorValue.setText("");
                 supressEdit = false;
+            }
+            if(keyCode == KeyEvent.KEYCODE_ENTER && event.getAction() == KeyEvent.ACTION_UP){
+                if (locatorId != 0) {
+                    line.setLocatorid(locatorId);
+                } else {
+                    ((MainActivity)getActivity()).toggleDialog("找不到該位置數據", false);
+                    return true;
+                }
+                qtyTxt = qty.getText().toString();
+                line.setScanqty(Integer.parseInt(qtyTxt));
+                mAdapter.notifyDataSetChanged();
             }
             return false;
         });
@@ -330,15 +357,10 @@ public class StockTakeDetailFragment extends Fragment {
             public void afterTextChanged(Editable editable) {
                 if (supressEdit) return;
                 locatorId = 0;
-                String locatorIdStr = editable.toString();
+                String locatorIdStr = editable.toString().replaceAll("\r", "").replaceAll("\n", "");
                 if (locatorIdStr.length() != 0) {
-                    try {
-                        Integer.parseInt(editable.toString());
-                    } catch (NumberFormatException e) {
-                        return;
-                    }
                     if (mLocators.containsKey(locatorIdStr)) {
-                        locatorId =  Integer.parseInt(editable.toString());
+                        locatorId = mLocators.get(locatorIdStr).getLocatorid();
                         supressEdit = true;
                         locatorValue.setText(mLocators.get(locatorIdStr).getLocatorvalue());
                         supressEdit = false;
@@ -351,7 +373,7 @@ public class StockTakeDetailFragment extends Fragment {
                 }
             }
         });
-        ud.setPositiveButton("確認", new DialogInterface.OnClickListener() {
+        ud.setNegativeButton("確認", new DialogInterface.OnClickListener() {
             public void onClick(DialogInterface dialog, int whichButton) {
                 if (locatorId != 0) {
                     line.setLocatorid(locatorId);
@@ -364,8 +386,34 @@ public class StockTakeDetailFragment extends Fragment {
                 mAdapter.notifyDataSetChanged();
             }
         });
-        ud.setNegativeButton("取消", (dialog1, whichButton1) -> dialog1.cancel());
+        ud.setPositiveButton("取消", (dialog1, whichButton1) -> dialog1.cancel());
         alertDialog = ud.show();
+    }
+
+    public boolean handleKeyEvent(KeyEvent event) {
+        switch (event.getKeyCode()) {
+            case KeyConstants.KEY_SCAN:
+//                if (currentLocatorId != 0) {
+                    if (event.getAction() == KeyEvent.ACTION_UP) {
+                        buttonScan.callOnClick();
+                        return true;
+                    }
+//                }
+            case KeyConstants.KEY_LEFT:
+                if (event.getAction() == KeyEvent.ACTION_UP) {
+                    getActivity().getSupportFragmentManager().popBackStack();
+                }
+                return true;
+            case KeyConstants.KEY_RIGHT:
+            case KeyConstants.KEY_UP:
+            case KeyConstants.KEY_DOWN:
+            case KeyConstants.KEY_ENT:
+                return mAdapter.tryHandleKeyEvent(recyclerView, event.getKeyCode(), event);
+            case KeyConstants.KEY_P3:
+            case KeyConstants.KEY_F3:
+            case KeyConstants.KEY_DOT:
+        }
+        return false;
     }
 
     @Override

@@ -27,10 +27,13 @@ import com.aimserve.erp.inventory.MainActivity;
 import com.aimserve.erp.inventory.R;
 import com.aimserve.erp.inventory.adapter.ShipmentDetailRecyclerAdapter;
 import com.aimserve.erp.inventory.constants.AppConstants;
+import com.aimserve.erp.inventory.constants.KeyConstants;
 import com.aimserve.erp.inventory.databinding.FragmentShipmentDetailBinding;
 import com.aimserve.erp.inventory.lib.APIManagerImpl;
 import com.aimserve.erp.inventory.lib.APIManagerInterface;
 import com.aimserve.erp.inventory.model.LocatorLine;
+import com.aimserve.erp.inventory.model.ProductLine;
+import com.aimserve.erp.inventory.model.ReceiptLine;
 import com.aimserve.erp.inventory.model.Shipment;
 import com.aimserve.erp.inventory.model.ShipmentLine;
 import com.fasterxml.jackson.core.JsonProcessingException;
@@ -47,11 +50,13 @@ public class ShipmentDetailFragment extends Fragment {
 
     private FragmentShipmentDetailBinding binding;
     private ShipmentDetailRecyclerAdapter mAdapter;
+    private RecyclerView recyclerView;
     private Integer mShipmentId;
     private Shipment mShipment;
     private List<ShipmentLine> mShipmentLines;
     private List<String> mShipmentLinesScanned;
     private HashMap<String, LocatorLine> mLocators;
+    private HashMap<String, ProductLine> mProducts;
     private EditText shipmentDetailShipmentId, shipmentDetailVendor, shipmentDetailDate;
     private TextView shipmentDetailCompleted;
     private Button buttonScan;
@@ -85,7 +90,34 @@ public class ShipmentDetailFragment extends Fragment {
                 inflated.setLayoutParams(new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
                 ad.setView(inflated);
                 final EditText et = inflated.findViewById(R.id.fragmentDetailDocId);
-                ad.setPositiveButton("確認", new DialogInterface.OnClickListener() {
+                et.setOnKeyListener(new View.OnKeyListener() {
+                    @Override
+                    public boolean onKey(View v, int keyCode, KeyEvent event) {
+                        if (keyCode == KeyEvent.KEYCODE_DEL && event.getAction() == KeyEvent.ACTION_DOWN) {
+                            supressEdit = true;
+                            et.setText("");
+                            supressEdit = false;
+                        }
+                        if(keyCode == KeyEvent.KEYCODE_ENTER && event.getAction() == KeyEvent.ACTION_UP){
+                            scannedTxt = et.getText().toString();
+                            for (ShipmentLine line: mShipmentLines) {
+                                if (line.getProductvalue().equalsIgnoreCase(scannedTxt)) {
+                                    if (!mShipmentLinesScanned.contains(scannedTxt.toLowerCase(Locale.ROOT))) {
+                                        scannedCnt++;
+                                        shipmentDetailCompleted.setText("完成: " + scannedCnt + "/" + mShipmentLines.size());
+                                        mShipmentLinesScanned.add(scannedTxt.toLowerCase(Locale.ROOT));
+                                        mAdapter.notifyDataSetChanged();
+                                    }
+                                    toggleEdit(line, false);
+                                    return true;
+                                }
+                            }
+                            ((MainActivity)getActivity()).toggleDialog("找不到產品", false);
+                        }
+                        return false;
+                    }
+                });
+                ad.setNegativeButton("確認", new DialogInterface.OnClickListener() {
                     public void onClick(DialogInterface dialog, int whichButton) {
                         scannedTxt = et.getText().toString();
                         for (ShipmentLine line: mShipmentLines) {
@@ -96,18 +128,19 @@ public class ShipmentDetailFragment extends Fragment {
                                     mShipmentLinesScanned.add(scannedTxt.toLowerCase(Locale.ROOT));
                                     mAdapter.notifyDataSetChanged();
                                 }
-                                toggleEdit(line);
+                                toggleEdit(line, false);
                                 return;
                             }
                         }
                         ((MainActivity)getActivity()).toggleDialog("找不到產品", false);
                     }
                 });
-                ad.setNegativeButton("取消", (dialog, whichButton) -> dialog.cancel());
+                ad.setPositiveButton("取消", (dialog, whichButton) -> dialog.cancel());
                 ad.show();
+                et.requestFocus();
             }
         });
-        RecyclerView recyclerView = binding.recyclerViewDetail;
+        recyclerView = binding.recyclerViewDetail;
         recyclerView.addItemDecoration(new DividerItemDecoration(getContext(), DividerItemDecoration.VERTICAL));
         int scrollPosition = 0;
         if (recyclerView.getLayoutManager() != null) {
@@ -117,7 +150,7 @@ public class ShipmentDetailFragment extends Fragment {
         recyclerView.scrollToPosition(scrollPosition);
         initDataset();
         getDateset(mShipmentId);
-        mAdapter = new ShipmentDetailRecyclerAdapter(this, mShipmentLines, mShipmentLinesScanned, mLocators);
+        mAdapter = new ShipmentDetailRecyclerAdapter(this, mShipmentLines, mShipmentLinesScanned, mLocators, mProducts);
         recyclerView.setAdapter(mAdapter);
 
         return root;
@@ -134,6 +167,18 @@ public class ShipmentDetailFragment extends Fragment {
             for (LocatorLine locator: _locators) {
                 mLocators.put(locator.getLocatorvalue(), locator);
                 mLocators.put(locator.getLocatorid().toString(), locator);
+            }
+        } catch (IOException e) {
+            ((MainActivity)getActivity()).toggleDialog(e.getLocalizedMessage(), false);
+            e.printStackTrace();
+        }
+        mProducts = new HashMap<>();
+        j = sharedPreferences.getString(AppConstants.APP_SHAREDPREF_PRODYCTS_JSON, "[]");
+        try {
+            List<ProductLine> _products = new ObjectMapper().readValue(j, new TypeReference<List<ProductLine>>(){});
+            for (ProductLine product: _products) {
+                mProducts.put(product.getProductvalue(), product);
+                mProducts.put(product.getProductid().toString(), product);
             }
         } catch (IOException e) {
             ((MainActivity)getActivity()).toggleDialog(e.getLocalizedMessage(), false);
@@ -156,13 +201,15 @@ public class ShipmentDetailFragment extends Fragment {
                 shipmentDetailDate.setText(shipment.getShipmentdate());
                 shipmentDetailCompleted.setText("完成: " + scannedCnt + "/" + mShipmentLines.size());
                 mShipment = shipment;
+                mShipmentLines.clear();
                 mShipmentLines.addAll(shipmentlines);
                 mAdapter.notifyDataSetChanged();
             }
             @Override
             public void onFailure(int statusCode, String msg) {
                 ((MainActivity)getActivity()).toggleProgress(View.GONE);
-                Toast.makeText(getActivity(), msg, Toast.LENGTH_LONG);
+                ((MainActivity)getActivity()).toggleDialog(msg, false);
+                Toast.makeText(getActivity(), msg, Toast.LENGTH_LONG).show();
             }
         });
     }
@@ -176,11 +223,15 @@ public class ShipmentDetailFragment extends Fragment {
             }
             @Override
             public void onSuccess() {
+                ShipmentFragment sf = (ShipmentFragment) getActivity().getSupportFragmentManager().findFragmentByTag("ShipmentFragment");
+                sf.getDateset();
                 ((MainActivity)getActivity()).toggleProgress(View.GONE);
                 ((MainActivity)getActivity()).toggleDialog("完成", true);
+                getActivity().getSupportFragmentManager().popBackStackImmediate();
             }
             @Override
             public void onFailure(int statusCode, String msg) {
+                getDateset(mShipmentId);
                 ((MainActivity)getActivity()).toggleProgress(View.GONE);
                 ((MainActivity)getActivity()).toggleDialog(msg, false);
             }
@@ -190,6 +241,7 @@ public class ShipmentDetailFragment extends Fragment {
     public void submitDateset() {
         APIManagerImpl api = ((MainActivity)getActivity()).getAPIManager();
         try {
+            mShipment.setLines(mShipmentLines);
             api.postShipment(mShipment, new APIManagerInterface.PostShipmentLsn() {
                 @Override
                 public void onStart() {
@@ -198,6 +250,7 @@ public class ShipmentDetailFragment extends Fragment {
                 @Override
                 public void onSuccess() {
                     ((MainActivity)getActivity()).toggleProgress(View.GONE);
+//                    ((MainActivity)getActivity()).toggleDialog("完成", true);
                     completeDateset();
                 }
                 @Override
@@ -208,14 +261,15 @@ public class ShipmentDetailFragment extends Fragment {
             });
         } catch (JsonProcessingException e) {
             e.printStackTrace();
+            ((MainActivity)getActivity()).toggleDialog("Exception", false);
             Toast.makeText(getActivity(), "Exception", Toast.LENGTH_LONG).show();
         }
     }
 
-    public void toggleEdit(ShipmentLine line) {
+    public void toggleEdit(ShipmentLine line, boolean isAdd) {
         locatorId = line.getLocatorid();
         AlertDialog.Builder ud = new AlertDialog.Builder(getActivity());
-        ud.setTitle("修改產品");
+        ud.setTitle(isAdd ? "新建明細" : "修改明細");
         View inflated = getLayoutInflater().inflate(R.layout.layout_update_popup, null);
         inflated.setLayoutParams(new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
         ud.setView(inflated);
@@ -226,12 +280,37 @@ public class ShipmentDetailFragment extends Fragment {
         final EditText qty = inflated.findViewById(R.id.updateDialogQty);
         qty.setText(line.getScanqty().toString());
         final EditText locatorValue = inflated.findViewById(R.id.updateDialogLocatortValue);
-        locatorValue.setText(mLocators.get(line.getLocatorid().toString()).getLocatorvalue());
+        if (line.getLocatorid().intValue() != 0)
+            locatorValue.setText(mLocators.get(line.getLocatorid().toString()).getLocatorvalue());
         locatorValue.setOnKeyListener((view1, keyCode, event) -> {
-            if(keyCode == KeyEvent.KEYCODE_DEL){
+            if(keyCode == KeyEvent.KEYCODE_DEL && event.getAction() == KeyEvent.ACTION_DOWN){
                 supressEdit = true;
+                locatorId = 0;
                 locatorValue.setText("");
                 supressEdit = false;
+            }
+            if(keyCode == KeyEvent.KEYCODE_ENTER && event.getAction() == KeyEvent.ACTION_UP){
+                if (isAdd) {
+                    for (ShipmentLine l: mShipmentLines) {
+                        if (l.getLocatorid().intValue() == line.getLocatorid().intValue()
+                                && l.getProductid().intValue() == line.getProductid().intValue()) {
+                            if (l != line) ((MainActivity)getActivity()).toggleDialog("目標位置已有該產品，無法新建", false);
+                            return true;
+                        }
+                    }
+                }
+                if (locatorId != 0) {
+                    line.setLocatorid(locatorId);
+                } else {
+                    ((MainActivity)getActivity()).toggleDialog("找不到該位置數據", false);
+                    return true;
+                }
+                qtyTxt = qty.getText().toString();
+                line.setScanqty(Integer.parseInt(qtyTxt));
+                if (isAdd) {
+                    mShipmentLines.add(line);
+                }
+                mAdapter.notifyDataSetChanged();
             }
             return false;
         });
@@ -246,15 +325,15 @@ public class ShipmentDetailFragment extends Fragment {
             public void afterTextChanged(Editable editable) {
                 if (supressEdit) return;
                 locatorId = 0;
-                String locatorIdStr = editable.toString();
+                String locatorIdStr = editable.toString().replaceAll("\r", "").replaceAll("\n", "");
                 if (locatorIdStr.length() != 0) {
-                    try {
-                        Integer.parseInt(editable.toString());
-                    } catch (NumberFormatException e) {
-                        return;
-                    }
+//                    try {
+//                        Integer.parseInt(locatorIdStr);
+//                    } catch (NumberFormatException e) {
+//                        return;
+//                    }
                     if (mLocators.containsKey(locatorIdStr)) {
-                        locatorId =  Integer.parseInt(editable.toString());
+                        locatorId =  mLocators.get(locatorIdStr).getLocatorid();
                         supressEdit = true;
                         locatorValue.setText(mLocators.get(locatorIdStr).getLocatorvalue());
                         supressEdit = false;
@@ -267,8 +346,17 @@ public class ShipmentDetailFragment extends Fragment {
                 }
             }
         });
-        ud.setPositiveButton("確認", new DialogInterface.OnClickListener() {
+        ud.setNegativeButton("確認", new DialogInterface.OnClickListener() {
             public void onClick(DialogInterface dialog, int whichButton) {
+                if (isAdd) {
+                    for (ShipmentLine l: mShipmentLines) {
+                        if (l.getLocatorid().intValue() == line.getLocatorid().intValue()
+                                && l.getProductid().intValue() == line.getProductid().intValue()) {
+                            if (l != line) ((MainActivity)getActivity()).toggleDialog("目標位置已有該產品，無法新建", false);
+                            return;
+                        }
+                    }
+                }
                 if (locatorId != 0) {
                     line.setLocatorid(locatorId);
                 } else {
@@ -277,11 +365,63 @@ public class ShipmentDetailFragment extends Fragment {
                 }
                 qtyTxt = qty.getText().toString();
                 line.setScanqty(Integer.parseInt(qtyTxt));
+                if (isAdd) {
+                    mShipmentLines.add(line);
+                }
                 mAdapter.notifyDataSetChanged();
             }
         });
-        ud.setNegativeButton("取消", (dialog1, whichButton1) -> dialog1.cancel());
+        ud.setPositiveButton("取消", (dialog1, whichButton1) -> dialog1.cancel());
+        if (!isAdd) ud.setNeutralButton("新建", (dialog1, whichButton) -> {
+            if (locatorId != 0) {
+                line.setLocatorid(locatorId);
+            } else {
+                ((MainActivity)getActivity()).toggleDialog("找不到該位置數據", false);
+                return;
+            }
+            qtyTxt = qty.getText().toString();
+            line.setScanqty(Integer.parseInt(qtyTxt));
+            mAdapter.notifyDataSetChanged();
+            dialog1.cancel();
+            ShipmentLine newLine = new ShipmentLine();
+            newLine.setExpectedqty(0);
+            newLine.setProductvalue(line.getProductvalue());
+            newLine.setProductname(line.getProductname());
+            newLine.setLocatorid(0);
+            newLine.setProductid(line.getProductid());
+            newLine.setLineno(line.getLineno());
+            newLine.setSolineid(0);
+            newLine.setShipmentlineid(0);
+            newLine.setScanqty(0);
+            toggleEdit(newLine, true);
+        });
         alertDialog = ud.show();
+    }
+
+    public boolean handleKeyEvent(KeyEvent event) {
+        switch (event.getKeyCode()) {
+            case KeyConstants.KEY_SCAN:
+//                if (locatorId != 0) {
+                    if (event.getAction() == KeyEvent.ACTION_UP) {
+                        buttonScan.callOnClick();
+                        return true;
+                    }
+//                }
+            case KeyConstants.KEY_LEFT:
+                if (event.getAction() == KeyEvent.ACTION_UP) {
+                    getActivity().getSupportFragmentManager().popBackStack();
+                }
+                return true;
+            case KeyConstants.KEY_RIGHT:
+            case KeyConstants.KEY_UP:
+            case KeyConstants.KEY_DOWN:
+            case KeyConstants.KEY_ENT:
+                return mAdapter.tryHandleKeyEvent(recyclerView, event.getKeyCode(), event);
+            case KeyConstants.KEY_P3:
+            case KeyConstants.KEY_F3:
+            case KeyConstants.KEY_DOT:
+        }
+        return false;
     }
 
     @Override
